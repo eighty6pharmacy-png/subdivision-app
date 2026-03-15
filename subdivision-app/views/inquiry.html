@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book an Office Visit — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { padding-top: 66px; }
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+    .step-item.active { background: var(--primary); }
+    .step-item.done   { background: var(--primary-pale); }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .step-item.active .step-num { background: var(--accent); color: var(--primary); }
+    .step-item.done   .step-num { background: var(--success); color: white; }
+    .step-item:not(.active):not(.done) .step-num { background: var(--border); color: var(--text-light); }
+    .step-label { font-size: 13px; font-weight: 600; }
+    .step-item.active .step-label { color: white; }
+    .step-item.done   .step-label { color: var(--primary); }
+    .step-item:not(.active):not(.done) .step-label { color: var(--text-mid); }
+
+    .inq-cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-top: 8px; }
+    .cal-day-lbl { text-align: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing:.05em; color: var(--text-light); padding: 4px 0 8px; }
+    .inq-cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all .18s; font-weight: 500; border: 1.5px solid transparent; }
+    .inq-cal-day:hover:not(.unavail) { background: var(--primary-pale); color: var(--primary); }
+    .inq-cal-day.selected { background: var(--primary); color: white; font-weight: 700; }
+    .inq-cal-day.unavail  { color: var(--border-dark); cursor: not-allowed; }
+    .inq-cal-day.today    { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+    .inq-time-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 12px; }
+    .inq-slot { padding: 11px 6px; border-radius: 8px; border: 1.5px solid var(--border-dark); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: all .18s; color: var(--text-mid); background: white; }
+    .inq-slot:hover:not(.taken) { border-color: var(--primary); color: var(--primary); }
+    .inq-slot.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .inq-slot.taken { background: #f4f7f7; color: var(--border-dark); cursor: not-allowed; border-style: dashed; }
+
+    .confirm-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; max-width: 500px; margin: 0 auto; }
+    .confirm-icon { width: 64px; height: 64px; background: #d1fae5; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 20px; }
+    .confirm-row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .confirm-row:last-child { border-bottom: none; }
+    .confirm-row .key { color: var(--text-mid); }
+    .confirm-row .val { font-weight: 600; color: var(--text-dark); }
+    .ref-code { background: var(--primary-pale); border: 1.5px dashed var(--primary); border-radius: 10px; padding: 16px; text-align: center; margin: 20px 0; }
+    .ref-code .lbl { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
+    .ref-code .code { font-family: monospace; font-size: 22px; font-weight: 700; color: var(--primary); letter-spacing: .12em; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar — public, no login needed -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-brand-icon">🏘️</div>
+      <span class="nav-brand-text">Althesa</span>
+    </div>
+    <div class="nav-links">
+      <a href="/#about">About</a>
+      <a href="/inquiry" class="active">Appointment</a>
+    </div>
+    <div class="nav-cta">
+      <button class="btn btn-ghost" onclick="navigateTo('/login')" style="background:transparent;color:var(--primary);border-color:var(--primary);">Login</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="inq-hero">
+    <h1>Book an <em>Office Visit</em></h1>
+    <p>Interested in a property at Althesa? Schedule a free visit to our office. No account needed — open to everyone.</p>
+  </div>
+
+  <!-- Why visit section -->
+  <div style="background:white; border-bottom:1px solid var(--border); padding:28px 0;">
+    <div style="max-width:720px; margin:0 auto; padding:0 32px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px;">
+      <div style="display:flex; gap:12px; align-items:flex-start;">
+        <span style="font-size:22px;">🏡</span>
+        <div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-dark);">See Available Properties</div>
+          <div style="font-size:12.5px; color:var(--text-light); margin-top:2px;">Our team will walk you through available lots and house models.</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:flex-start;">
+        <span style="font-size:22px;">💬</span>
+        <div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-dark);">Ask Any Question</div>
+          <div style="font-size:12.5px; color:var(--text-light); margin-top:2px;">Pricing, payment terms, amenities — get answers in person.</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:flex-start;">
+        <span style="font-size:22px;">📋</span>
+        <div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-dark);">No Login Required</div>
+          <div style="font-size:12.5px; color:var(--text-light); margin-top:2px;">Open to the public — just fill in your details below.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="inquiry-section">
+
+    <!-- Step indicator -->
+    <div class="inquiry-steps fade-up">
+      <div class="step-item active" id="step-ind-1">
+        <div class="step-num">1</div>
+        <span class="step-label">Choose Schedule</span>
+      </div>
+      <div class="step-item" id="step-ind-2">
+        <div class="step-num">2</div>
+        <span class="step-label">Your Details</span>
+      </div>
+      <div class="step-item" id="step-ind-3">
+        <div class="step-num">3</div>
+        <span class="step-label">Confirmation</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Pick date & time -->
+    <div class="step-panel active" id="step-1">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📅 Select a Date</span>
+            <span style="font-size:12px; color:var(--text-light);">March 2026</span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:6px;">
+            <div class="cal-day-lbl">Su</div><div class="cal-day-lbl">Mo</div>
+            <div class="cal-day-lbl">Tu</div><div class="cal-day-lbl">We</div>
+            <div class="cal-day-lbl">Th</div><div class="cal-day-lbl">Fr</div>
+            <div class="cal-day-lbl">Sa</div>
+          </div>
+          <div class="inq-cal-grid" id="inq-cal-grid"></div>
+          <p style="font-size:12px; color:var(--text-light); margin-top:10px; line-height:1.6;">
+            Greyed-out dates are unavailable or fully booked. Office hours are Mon–Sat.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🕐 Choose a Time Slot</span>
+            <span style="font-size:12px; color:var(--text-light);">45 min per visit</span>
+          </div>
+          <div class="inq-time-grid" id="time-slots">
+            <div class="inq-slot" onclick="selectSlot(this)">9:00 AM</div>
+            <div class="inq-slot taken">10:00 AM</div>
+            <div class="inq-slot" onclick="selectSlot(this)">11:00 AM</div>
+            <div class="inq-slot taken">12:00 PM</div>
+            <div class="inq-slot" onclick="selectSlot(this)">1:00 PM</div>
+            <div class="inq-slot taken">2:00 PM</div>
+            <div class="inq-slot" onclick="selectSlot(this)">3:00 PM</div>
+            <div class="inq-slot" onclick="selectSlot(this)">4:00 PM</div>
+          </div>
+
+          <div style="margin-top:16px; padding:12px 14px; background:var(--primary-pale); border-radius:8px; font-size:13px; color:var(--text-mid); line-height:1.65;">
+            📁 <strong>Management Office</strong><br>
+            Ground Floor, Administration Building<br>
+            Althesa Subdivision, Gate 1<br><br>
+            A sales representative will be available to discuss available properties, pricing, and payment options.
+          </div>
+
+          <div style="display:flex; gap:12px; margin-top:14px; font-size:12px; color:var(--text-mid); flex-wrap:wrap;">
+            <span style="display:flex;gap:5px;align-items:center;"><span style="width:10px;height:10px;background:rgba(255,255,255,0.8);border-radius:2px;border:1.5px solid #ccc;display:inline-block;"></span>Available</span>
+            <span style="display:flex;gap:5px;align-items:center;"><span style="width:10px;height:10px;background:#f4f7f7;border-radius:2px;border:1.5px dashed var(--border-dark);display:inline-block;"></span>Fully Booked</span>
+            <span style="display:flex;gap:5px;align-items:center;"><span style="width:10px;height:10px;background:var(--primary);border-radius:2px;display:inline-block;"></span>Your Selection</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:20px;">
+        <button class="btn btn-primary" style="padding:12px 28px;" onclick="goStep(2)">Next: Your Details →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Contact details -->
+    <div class="step-panel" id="step-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📝 Your Contact Information</span>
+          <span style="font-size:12.5px; color:var(--text-light);">No account needed — open to everyone</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" class="form-input" id="inq-fname" placeholder="Juan">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" class="form-input" id="inq-lname" placeholder="Dela Cruz">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" class="form-input" id="inq-email" placeholder="juan@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number *</label>
+            <input type="tel" class="form-input" id="inq-phone" placeholder="09xx-xxx-xxxx">
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label class="form-label">What are you interested in?</label>
+            <select class="form-input" id="inq-interest">
+              <option value="General Inquiry">General property inquiry</option>
+              <option value="Residential Lot">Residential lot purchase</option>
+              <option value="House & Lot">House and lot package</option>
+              <option value="Pricing & Terms">Pricing and payment terms</option>
+              <option value="Site Tour">Community site tour</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label class="form-label">Questions or Notes (Optional)</label>
+            <textarea class="form-input" id="inq-notes" rows="3" placeholder="Any specific questions you'd like to discuss during your visit..."></textarea>
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13.5px; color:var(--text-mid);">
+              <input type="checkbox" id="inq-agree" style="margin-top:3px; width:15px; height:15px; accent-color:var(--primary);">
+              I agree to be contacted by Althesa regarding my inquiry and consent to the
+              <a href="#" style="color:var(--primary); font-weight:600;">Privacy Policy</a>.
+            </label>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:20px;">
+        <button class="btn btn-outline" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" style="padding:12px 28px;" onclick="submitInquiry()">Confirm Booking ✓</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Confirmation -->
+    <div class="step-panel" id="step-3">
+      <div class="confirm-card">
+        <div class="confirm-icon">✅</div>
+        <h2 style="font-family:var(--font-display); font-size:24px; text-align:center; color:var(--text-dark); margin-bottom:6px;">Visit Scheduled!</h2>
+        <p style="text-align:center; font-size:14px; color:var(--text-mid); margin-bottom:20px; line-height:1.65;">
+          Your office visit has been booked. Our team will send a confirmation to your email within a few hours.
+        </p>
+        <div class="ref-code">
+          <div class="lbl">Reference Code — save this!</div>
+          <div class="code" id="ref-code-display">ALT-2026-XXXX</div>
+        </div>
+        <div class="confirm-row"><span class="key">Name</span><span class="val" id="conf-name">—</span></div>
+        <div class="confirm-row"><span class="key">Date</span><span class="val" id="conf-date">—</span></div>
+        <div class="confirm-row"><span class="key">Time</span><span class="val" id="conf-time">—</span></div>
+        <div class="confirm-row"><span class="key">Interest</span><span class="val" id="conf-interest">—</span></div>
+        <div class="confirm-row"><span class="key">Location</span><span class="val">Management Office, Gate 1</span></div>
+        <div class="confirm-row"><span class="key">Status</span><span class="val"><span class="badge badge-warning">Pending Confirmation</span></span></div>
+
+        <div style="margin-top:16px; padding:12px 14px; background:#fef3c7; border-radius:8px; font-size:13px; color:#92400e; line-height:1.65;">
+          💡 Use your reference code to <strong>check or cancel</strong> your appointment. A confirmation will be sent to <span id="conf-email" style="font-weight:600;">your email</span>.
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="navigateTo('/')">← Back to Home</button>
+          <button class="btn btn-outline" onclick="bookAnother()">Book Another Visit</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div>
+      <div class="footer-brand">
+        <div class="footer-brand-icon">🏘️</div>
+        <span class="footer-brand-text">Althesa</span>
+      </div>
+      <div class="footer-copy">© 2026 Althesa. All rights reserved.</div>
+    </div>
+    <div class="footer-links">
+      <a href="/#about">About</a>
+      <a href="/inquiry">Appointment</a>
+      <a href="/login">Resident Login</a>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/main.js"></script>
+  <script>
+    let selDate = '', selTime = '';
+
+    function renderCalendar() {
+      const grid = document.getElementById('inq-cal-grid');
+      if (!grid) return;
+      // Fully booked / closed days
+      const TAKEN = [13, 14, 20, 21, 22, 27, 28];
+      // Sundays are closed (day 0)
+      const firstDay = new Date(2026, 2, 1).getDay();
+      const daysInMonth = 31;
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div class="inq-cal-day unavail"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(2026, 2, d);
+        const isSunday = date.getDay() === 0;
+        const past    = d < 15;
+        const booked  = TAKEN.includes(d);
+        const unavail = past || booked || isSunday;
+        const isToday = d === 15;
+        let cls = 'inq-cal-day' + (unavail ? ' unavail' : '') + (isToday && !past ? ' today' : '');
+        const ds = `2026-03-${String(d).padStart(2,'0')}`;
+        const oc = !unavail ? `onclick="selectDate('${ds}',${d},this)"` : '';
+        html += `<div class="${cls}" ${oc}>${d}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function selectDate(ds, day, el) {
+      document.querySelectorAll('.inq-cal-day').forEach(d => d.classList.remove('selected'));
+      el.classList.add('selected');
+      selDate = `March ${day}, 2026`;
+    }
+
+    function selectSlot(el) {
+      document.querySelectorAll('.inq-slot:not(.taken)').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+      selTime = el.textContent.trim();
+    }
+
+    function goStep(n) {
+      if (n === 2 && (!selDate || !selTime)) {
+        showToast('Please select a date and time slot first.', 'error');
+        return;
+      }
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`step-${i}`).classList.remove('active');
+        const ind = document.getElementById(`step-ind-${i}`);
+        ind.classList.remove('active','done');
+        if (i < n) ind.classList.add('done');
+        if (i === n) ind.classList.add('active');
+      }
+      document.getElementById(`step-${n}`).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function submitInquiry() {
+      const fname    = document.getElementById('inq-fname').value.trim();
+      const lname    = document.getElementById('inq-lname').value.trim();
+      const email    = document.getElementById('inq-email').value.trim();
+      const phone    = document.getElementById('inq-phone').value.trim();
+      const interest = document.getElementById('inq-interest').value;
+      const agree    = document.getElementById('inq-agree').checked;
+
+      if (!fname || !lname || !email || !phone) {
+        showToast('Please fill in all required fields.', 'error');
+        return;
+      }
+      if (!agree) {
+        showToast('Please agree to the Privacy Policy.', 'error');
+        return;
+      }
+
+      const ref = 'VH-2026-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('ref-code-display').textContent = ref;
+      document.getElementById('conf-name').textContent     = `${fname} ${lname}`;
+      document.getElementById('conf-date').textContent     = selDate;
+      document.getElementById('conf-time').textContent     = selTime;
+      document.getElementById('conf-interest').textContent = interest;
+      document.getElementById('conf-email').textContent    = email;
+      goStep(3);
+      showToast('Office visit booked successfully!', 'success');
+    }
+
+    function bookAnother() {
+      selDate = ''; selTime = '';
+      document.querySelectorAll('.inq-cal-day').forEach(d => d.classList.remove('selected'));
+      document.querySelectorAll('.inq-slot').forEach(s => s.classList.remove('selected'));
+      ['inq-fname','inq-lname','inq-email','inq-phone','inq-notes'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('inq-agree').checked = false;
+      document.getElementById('inq-interest').value = 'General Inquiry';
+      goStep(1);
+    }
+
+    renderCalendar();
+  </script>
+</body>
+</html>

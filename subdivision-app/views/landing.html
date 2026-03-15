@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Althesa — Subdivision Management</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-brand-icon">🏘️</div>
+      <span class="nav-brand-text">Althesa</span>
+    </div>
+    <div class="nav-links">
+      <a href="#about" class="active">About</a>
+    </div>
+    <div class="nav-cta">
+      <button class="btn btn-ghost" onclick="navigateTo('/login')">Login</button>
+      <button class="btn btn-primary" onclick="navigateTo('/inquiry')">Book a Visit</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="about">
+    <div class="hero-content">
+      <div class="fade-up">
+        <div class="hero-tag">🌿 Premium Residential Community</div>
+        <h1>A Place You'll<br><em>Call Home</em></h1>
+      <p>Althesa is a growing residential community built around comfort, security, and togetherness — with a simple platform to help residents and administration stay connected.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="navigateTo('/inquiry')">📅 Book an Office Visit</button>
+          <button class="btn btn-outline" onclick="navigateTo('/login')">Resident Portal →</button>
+        </div>
+      </div>
+
+      <div class="hero-card fade-up-2">
+        <div class="hero-card-header">
+          <span class="hero-card-title">📊 Community Overview</span>
+          <span class="hero-card-badge">Live</span>
+        </div>
+        <div class="hero-card-items">
+          <div class="hero-card-row">
+            <span class="label">Total Residents</span>
+            <span class="value">124</span>
+          </div>
+          <div class="hero-card-row">
+            <span class="label">Monthly Collections</span>
+            <span class="value green">₱ 496,323</span>
+          </div>
+          <div class="hero-card-row">
+            <span class="label">Open Appointments</span>
+            <span class="value yellow">3 Today</span>
+          </div>
+          <div class="hero-card-row">
+            <span class="label">Collection Rate</span>
+            <span class="value green">94.2%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="section section-alt">
+    <div class="container">
+      <span class="section-label">About the Community</span>
+      <h2 class="section-title">Everything You Need to Thrive</h2>
+      <p class="section-sub">A fully integrated digital platform connecting residents and administrators for a seamless community experience.</p>
+      <div class="features-grid fade-up">
+        <div class="feature-card">
+          <div class="feature-icon">💳</div>
+          <h3>Online Billing & Dues</h3>
+          <p>Pay monthly association dues via GCash. Get instant receipts, view your balance, and track your full payment history.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🗓️</div>
+          <h3>Office Visit Scheduling</h3>
+          <p>Book a visit to the office for lot inquiries. Pick your preferred date and time — no walk-ins required.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <h3>Incident Reporting</h3>
+          <p>File and track community complaints easily. Admins respond in real-time and keep you informed at every step.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔔</div>
+          <h3>Smart Notifications</h3>
+          <p>Automated reminders for due dates, overdue alerts, appointment confirmations, and community announcements.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Admin Analytics</h3>
+          <p>Real-time KPIs on collection rates, resident activity, and incident resolution — full visibility for administrators.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔐</div>
+          <h3>Secure Resident Portal</h3>
+          <p>Role-based access ensures every resident sees only their data while admins manage the full community securely.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Announcements -->
+  <section class="section">
+    <div class="container">
+      <span class="section-label">Latest News</span>
+      <h2 class="section-title">Community Announcements</h2>
+      <div class="announcements-list fade-up">
+        <div class="announcement-item">
+          <div class="ann-date"><span class="day">15</span><span class="month">Mar</span></div>
+          <div class="ann-content">
+            <h4>🔧 Scheduled Water Interruption — Block C</h4>
+            <p>Water supply maintenance on March 15 from 8:00 AM to 2:00 PM affecting Block C, D, and E. Please store sufficient water in advance.</p>
+          </div>
+        </div>
+        <div class="announcement-item">
+          <div class="ann-date"><span class="day">10</span><span class="month">Mar</span></div>
+          <div class="ann-content">
+            <h4>📅 Community General Assembly — March 28</h4>
+            <p>Annual Community General Assembly at the Function Hall, March 28 at 3:00 PM. Agenda includes budget review and election of officers.</p>
+          </div>
+        </div>
+        <div class="announcement-item">
+          <div class="ann-date"><span class="day">05</span><span class="month">Mar</span></div>
+          <div class="ann-content">
+            <h4>💳 Online Payment Now Available via GCash</h4>
+            <p>Residents can now pay monthly dues directly through the Resident Portal using GCash. Fast, easy, and secure!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <h2>Interested in Althesa?</h2>
+    <p>Schedule an office visit and our team will walk you through everything — lots, pricing, and next steps.</p>
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="navigateTo('/inquiry')" style="font-size:15px; padding:13px 30px;">📅 Book an Office Visit</button>
+      <button class="btn btn-ghost" onclick="navigateTo('/login')" style="font-size:15px; padding:13px 30px;">🔐 Resident Login</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div>
+      <div class="footer-brand">
+        <div class="footer-brand-icon">🏘️</div>
+        <span class="footer-brand-text">Althesa</span>
+      </div>
+      <div class="footer-copy">© 2026 Althesa. All rights reserved.</div>
+    </div>
+    <div class="footer-links">
+      <a href="#about">About</a>
+      <a href="/inquiry">Appointment</a>
+      <a href="/login">Login</a>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/main.js"></script>
+</body>
+</html>

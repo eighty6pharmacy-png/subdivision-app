@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Announcements — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .ann-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; transition: box-shadow 0.2s; }
+    .ann-card:hover { box-shadow: var(--shadow-md); }
+    .ann-card-header { padding: 16px 20px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ann-card-body { padding: 0 20px 14px; font-size: 13.5px; color: var(--text-mid); line-height: 1.65; }
+    .ann-card-footer { padding: 10px 20px; border-top: 1px solid var(--border); background: #fafcfc; display: flex; align-items: center; justify-content: space-between; }
+    .ann-tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .ann-tag-maintenance { background: #fef3c7; color: #92400e; }
+    .ann-tag-event       { background: #dbeafe; color: #1e40af; }
+    .ann-tag-payment     { background: #d1fae5; color: #065f46; }
+    .ann-tag-safety      { background: #fee2e2; color: #991b1b; }
+    .ann-tag-general     { background: #f3f4f6; color: #374151; }
+    .ann-title { font-size: 15px; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+    .ann-meta  { font-size: 12px; color: var(--text-light); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .compose-area { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; }
+    .compose-title { font-size: 16px; font-weight: 700; color: var(--text-dark); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .audience-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .audience-chip { padding: 7px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; border: 1.5px solid var(--border-dark); background: white; color: var(--text-mid); cursor: pointer; transition: all 0.18s; }
+    .audience-chip.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .char-count { font-size: 12px; color: var(--text-light); text-align: right; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item active" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Announcements & Community News</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Compose -->
+      <div class="compose-area fade-up">
+        <div class="compose-title">📢 Post New Announcement</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input type="text" class="form-input" id="ann-title" placeholder="Announcement title...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select class="form-input" id="ann-cat">
+              <option value="">Select category...</option>
+              <option value="maintenance">🔧 Maintenance</option>
+              <option value="event">📅 Event</option>
+              <option value="payment">💳 Payment</option>
+              <option value="safety">⚠️ Safety</option>
+              <option value="general">📌 General</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Message *</label>
+          <textarea class="form-input" id="ann-body" rows="4" placeholder="Write your announcement here..." oninput="updateCharCount(this)"></textarea>
+          <div class="char-count" id="char-count">0 / 500</div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Target Audience</label>
+          <div class="audience-chips">
+            <div class="audience-chip selected" onclick="toggleChip(this)">🏘️ All Residents</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-mid); cursor:pointer;">
+            <input type="checkbox" id="ann-email-notif" style="width:15px; height:15px; accent-color:var(--primary);" checked>
+            Send email notification to residents
+          </label>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline" onclick="clearCompose()">Clear</button>
+            <button class="btn btn-primary" onclick="postAnnouncement()">📢 Post Announcement</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter + search -->
+      <div class="billing-toolbar fade-up-2">
+        <div class="billing-filters">
+          <button class="filter-btn active" onclick="filterAnn('all', this)">All</button>
+          <button class="filter-btn" onclick="filterAnn('maintenance', this)">🔧 Maintenance</button>
+          <button class="filter-btn" onclick="filterAnn('event', this)">📅 Events</button>
+          <button class="filter-btn" onclick="filterAnn('payment', this)">💳 Payment</button>
+          <button class="filter-btn" onclick="filterAnn('safety', this)">⚠️ Safety</button>
+        </div>
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="ann-search" placeholder="Search announcements...">
+        </div>
+      </div>
+
+      <!-- Announcement list -->
+      <div id="ann-list" class="fade-up-3">
+
+        <div class="ann-card" data-cat="maintenance" data-text="water interruption scheduled maintenance">
+          <div class="ann-card-header">
+            <div>
+              <div class="ann-title">🔧 Scheduled Water Interruption</div>
+              <div class="ann-meta">
+                <span class="ann-tag ann-tag-maintenance">Maintenance</span>
+                <span>Posted by Admin · March 12, 2026</span>
+                <span>· Audience: All Residents</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <span class="badge badge-success">Published</span>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="editAnn(this)">✏️ Edit</button>
+              <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteAnn(this)">🗑</button>
+            </div>
+          </div>
+          <div class="ann-card-body">
+            Water supply maintenance will be conducted on March 15 from 8:00 AM to 2:00 PM. Please store sufficient water in advance. We apologize for the inconvenience and thank you for your patience.
+          </div>
+          <div class="ann-card-footer">
+            <div style="font-size:12px; color:var(--text-light);">📧 Email sent to all residents · 👁 Viewed by 142</div>
+            <div style="font-size:12px; color:var(--text-light);">Scheduled: March 15 · 8:00 AM – 2:00 PM</div>
+          </div>
+        </div>
+
+        <div class="ann-card" data-cat="event" data-text="community general assembly march 28">
+          <div class="ann-card-header">
+            <div>
+              <div class="ann-title">📅 Community General Assembly — March 28</div>
+              <div class="ann-meta">
+                <span class="ann-tag ann-tag-event">Event</span>
+                <span>Posted by Admin · March 10, 2026</span>
+                <span>· Audience: All Residents</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <span class="badge badge-success">Published</span>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="editAnn(this)">✏️ Edit</button>
+              <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteAnn(this)">🗑</button>
+            </div>
+          </div>
+          <div class="ann-card-body">
+            Annual Community General Assembly will be held at the Function Hall on March 28, 2026 at 3:00 PM. Agenda includes budget review for 2026, election of new officers, and community improvement proposals. All residents are strongly encouraged to attend. Proxy forms available at the management office.
+          </div>
+          <div class="ann-card-footer">
+            <div style="font-size:12px; color:var(--text-light);">📧 Email sent to 312 residents · 👁 Viewed by 198</div>
+            <div style="font-size:12px; color:var(--text-light);">Event Date: March 28 · 3:00 PM · Function Hall</div>
+          </div>
+        </div>
+
+        <div class="ann-card" data-cat="payment" data-text="gcash online payment available">
+          <div class="ann-card-header">
+            <div>
+              <div class="ann-title">💳 Online Payment Now Available via GCash</div>
+              <div class="ann-meta">
+                <span class="ann-tag ann-tag-payment">Payment</span>
+                <span>Posted by Admin · March 5, 2026</span>
+                <span>· Audience: All Residents</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <span class="badge badge-success">Published</span>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="editAnn(this)">✏️ Edit</button>
+              <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteAnn(this)">🗑</button>
+            </div>
+          </div>
+          <div class="ann-card-body">
+            Residents can now pay their monthly dues directly through the Resident Portal using GCash. No more long queues at the management office — the process is fast, easy, and secure. Receipts are automatically sent to your registered email address.
+          </div>
+          <div class="ann-card-footer">
+            <div style="font-size:12px; color:var(--text-light);">📧 Email sent to 312 residents · 👁 Viewed by 247</div>
+            <div style="font-size:12px; color:var(--text-light);">Effective immediately</div>
+          </div>
+        </div>
+
+        <div class="ann-card" data-cat="safety" data-text="safety reminder gate curfew visitors">
+          <div class="ann-card-header">
+            <div>
+              <div class="ann-title">⚠️ Reminder: Gate Curfew & Visitor Policy</div>
+              <div class="ann-meta">
+                <span class="ann-tag ann-tag-safety">Safety</span>
+                <span>Posted by Admin · March 1, 2026</span>
+                <span>· Audience: All Residents</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <span class="badge badge-success">Published</span>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="editAnn(this)">✏️ Edit</button>
+              <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteAnn(this)">🗑</button>
+            </div>
+          </div>
+          <div class="ann-card-body">
+            As a reminder, all visitors must be registered at the guardhouse and issued a visitor pass. The main gate closes at 10:00 PM. Residents expecting late-night visitors must coordinate in advance with the security office. Thank you for helping keep Althesa safe.
+          </div>
+          <div class="ann-card-footer">
+            <div style="font-size:12px; color:var(--text-light);">📧 Email sent to 312 residents · 👁 Viewed by 180</div>
+            <div style="font-size:12px; color:var(--text-light);">Ongoing policy reminder</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-ann-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit Announcement</h2>
+      <button class="modal-close" onclick="closeModal('edit-ann-modal')">✕</button>
+    </div>
+    <div class="modal-form">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input type="text" class="form-input" id="edit-ann-title">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        <textarea class="form-input" id="edit-ann-body" rows="4"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('edit-ann-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  let editTarget = null;
+
+  function toggleChip(el) {
+    el.classList.toggle('selected');
+  }
+
+  function updateCharCount(el) {
+    document.getElementById('char-count').textContent = `${el.value.length} / 500`;
+  }
+
+  function clearCompose() {
+    document.getElementById('ann-title').value = '';
+    document.getElementById('ann-body').value = '';
+    document.getElementById('ann-cat').value = '';
+    document.getElementById('char-count').textContent = '0 / 500';
+    document.querySelectorAll('.audience-chip').forEach((c,i) => {
+      c.classList.remove('selected');
+      if (i === 0) c.classList.add('selected');
+    });
+  }
+
+  function postAnnouncement() {
+    const title = document.getElementById('ann-title').value.trim();
+    const body = document.getElementById('ann-body').value.trim();
+    const cat = document.getElementById('ann-cat').value;
+    if (!title || !body || !cat) { showToast('Please fill in all required fields.', 'error'); return; }
+
+    const catMap = {
+      maintenance: ['ann-tag-maintenance','Maintenance'],
+      event:       ['ann-tag-event','Event'],
+      payment:     ['ann-tag-payment','Payment'],
+      safety:      ['ann-tag-safety','Safety'],
+      general:     ['ann-tag-general','General'],
+    };
+    const [tagCls, tagLabel] = catMap[cat] || ['ann-tag-general','General'];
+    const audience = [...document.querySelectorAll('.audience-chip.selected')].map(c => c.textContent.trim()).join(', ') || 'All Residents';
+    const withEmail = document.getElementById('ann-email-notif').checked;
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' });
+
+    const card = document.createElement('div');
+    card.className = 'ann-card';
+    card.dataset.cat = cat;
+    card.dataset.text = title.toLowerCase();
+    card.innerHTML = `
+      <div class="ann-card-header">
+        <div>
+          <div class="ann-title">${title}</div>
+          <div class="ann-meta">
+            <span class="ann-tag ${tagCls}">${tagLabel}</span>
+            <span>Posted by Admin · ${dateStr}</span>
+            <span>· Audience: ${audience}</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <span class="badge badge-success">Published</span>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="editAnn(this)">✏️ Edit</button>
+          <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteAnn(this)">🗑</button>
+        </div>
+      </div>
+      <div class="ann-card-body">${body}</div>
+      <div class="ann-card-footer">
+        <div style="font-size:12px; color:var(--text-light);">${withEmail ? '📧 Email notification queued' : '📌 No email sent'} · 👁 0 views</div>
+        <div style="font-size:12px; color:var(--text-light);">Just posted</div>
+      </div>`;
+    document.getElementById('ann-list').prepend(card);
+    clearCompose();
+    showToast(`Announcement posted${withEmail ? ' and email sent!' : '!'}`, 'success');
+  }
+
+  function filterAnn(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.ann-card').forEach(c => {
+      c.style.display = (filter === 'all' || c.dataset.cat === filter) ? '' : 'none';
+    });
+  }
+
+  document.getElementById('ann-search')?.addEventListener('input', function() {
+    const val = this.value.toLowerCase();
+    document.querySelectorAll('.ann-card').forEach(c => {
+      c.style.display = c.dataset.text.includes(val) ? '' : 'none';
+    });
+  });
+
+  function editAnn(btn) {
+    editTarget = btn.closest('.ann-card');
+    document.getElementById('edit-ann-title').value = editTarget.querySelector('.ann-title').textContent.trim();
+    document.getElementById('edit-ann-body').value = editTarget.querySelector('.ann-card-body').textContent.trim();
+    openModal('edit-ann-modal');
+  }
+
+  function saveEdit() {
+    if (!editTarget) return;
+    const t = document.getElementById('edit-ann-title').value.trim();
+    const b = document.getElementById('edit-ann-body').value.trim();
+    if (!t || !b) { showToast('Title and message required.', 'error'); return; }
+    editTarget.querySelector('.ann-title').textContent = t;
+    editTarget.querySelector('.ann-card-body').textContent = b;
+    closeModal('edit-ann-modal');
+    showToast('Announcement updated.', 'success');
+    editTarget = null;
+  }
+
+  function deleteAnn(btn) {
+    if (!confirm('Delete this announcement?')) return;
+    btn.closest('.ann-card').remove();
+    showToast('Announcement deleted.', 'error');
+  }
+</script>
+</body>
+</html>

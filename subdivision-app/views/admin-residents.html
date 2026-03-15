@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Residents — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .resident-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .resident-card {
+      background: white; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; transition: all 0.2s; cursor: pointer; position: relative; overflow: hidden;
+    }
+    .resident-card:hover { box-shadow: var(--shadow-md); border-color: var(--primary); transform: translateY(-2px); }
+    .resident-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--border); }
+    .resident-card.active::before  { background: var(--success); }
+    .resident-card.pending::before { background: var(--warning); }
+    .resident-card.inactive::before{ background: var(--danger); }
+    .res-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: white; flex-shrink: 0; }
+    .res-name { font-size: 14px; font-weight: 700; color: var(--text-dark); }
+    .res-sub  { font-size: 12px; color: var(--text-light); margin-top: 1px; }
+    .res-info-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .res-info-row:last-child { border-bottom: none; }
+    .res-info-row .key { color: var(--text-light); }
+    .res-info-row .val { font-weight: 600; color: var(--text-dark); }
+    .pay-history-bar { display: flex; gap: 3px; margin-top: 8px; }
+    .pay-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; position: relative; cursor: default; }
+    .pay-dot[title]:hover::after { content: attr(title); position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text-dark); color: white; font-size: 10px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 10; }
+    .pay-dot.paid    { background: var(--success); }
+    .pay-dot.late    { background: var(--warning); }
+    .pay-dot.overdue { background: var(--danger); }
+    .pay-dot.none    { background: var(--border); }
+    /* Drawer */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 400; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .drawer-overlay.open { opacity: 1; pointer-events: all; }
+    .drawer { position: fixed; top: 0; right: -520px; width: 500px; max-width: 95vw; height: 100vh; background: white; z-index: 401; box-shadow: var(--shadow-lg); transition: right 0.3s ease; overflow-y: auto; }
+    .drawer-overlay.open .drawer { right: 0; }
+    .drawer-header { padding: 24px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: white; z-index: 2; }
+    .drawer-body { padding: 24px; }
+    .drawer-section { margin-bottom: 24px; }
+    .drawer-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-light); margin-bottom: 12px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .detail-item .dk { font-size: 11.5px; color: var(--text-light); font-weight: 500; margin-bottom: 2px; }
+    .detail-item .dv { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+    .billing-mini-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+    .billing-mini-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-light); padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border); text-align: left; }
+    .billing-mini-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-mid); }
+    .billing-mini-table tr:last-child td { border-bottom: none; }
+    .access-toggle { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--bg); border-radius: 8px; margin-bottom: 8px; }
+    .toggle-switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: var(--border-dark); border-radius: 22px; transition: 0.2s; }
+    .toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+    input:checked + .toggle-slider { background: var(--primary); }
+    input:checked + .toggle-slider::before { transform: translateX(18px); }
+    .toggle-label { font-size: 13.5px; font-weight: 500; color: var(--text-dark); flex: 1; }
+    .toggle-desc { font-size: 11.5px; color: var(--text-light); margin-top: 1px; }
+    @media (max-width: 1024px) { .resident-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 768px)  { .resident-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item active" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Resident Management</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Stats -->
+      <div class="stats-grid fade-up">
+        <div class="stat-card blue"><div class="stat-value">312</div><div class="stat-label">Total Residents</div><div class="stat-change up">↑ 4 this month</div></div>
+        <div class="stat-card green"><div class="stat-value">298</div><div class="stat-label">Active Accounts</div><div class="stat-change up">95.5% active</div></div>
+        <div class="stat-card yellow"><div class="stat-value">9</div><div class="stat-label">Pending Approval</div><div class="stat-change down">Awaiting review</div></div>
+        <div class="stat-card red"><div class="stat-value">5</div><div class="stat-label">Deactivated</div><div class="stat-change down">Access revoked</div></div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="billing-toolbar fade-up-2">
+        <div class="billing-filters">
+          <button class="filter-btn active" onclick="filterRes('all',this)">All</button>
+          <button class="filter-btn" onclick="filterRes('active',this)">✅ Active</button>
+          <button class="filter-btn" onclick="filterRes('pending',this)">⏳ Pending</button>
+          <button class="filter-btn" onclick="filterRes('inactive',this)">🚫 Inactive</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="res-search" placeholder="Search residents...">
+          </div>
+          <select class="form-input" id="block-filter" style="width:auto; font-size:13px; padding:8px 10px;" onchange="filterByBlock()">
+            <option value="">All Blocks</option>
+            <option>Block A</option><option>Block B</option><option>Block C</option>
+            <option>Block D</option><option>Block E</option>
+          </select>
+          <button class="btn btn-primary" style="padding:8px 14px; font-size:13px;" onclick="openModal('add-resident-modal')">+ Add Resident</button>
+        </div>
+      </div>
+
+      <!-- Resident Cards Grid -->
+      <div class="resident-grid fade-up-3" id="resident-grid">
+
+        <!-- Resident 1 -->
+        <div class="resident-card active" data-status="active" data-block="Block B" data-text="maria santos block b lot 12" onclick="openDrawer('r1')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#3aaa74;">MS</div>
+            <div>
+              <div class="res-name">Maria Santos</div>
+              <div class="res-sub">Block B · Lot 12 &nbsp;·&nbsp; <span class="badge badge-success" style="font-size:10px;">Active</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">maria@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0917-234-5678</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--success);">Paid ✓</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot paid" title="Apr: Paid"></div><div class="pay-dot paid" title="May: Paid"></div>
+              <div class="pay-dot paid" title="Jun: Paid"></div><div class="pay-dot late" title="Jul: Late"></div>
+              <div class="pay-dot paid" title="Aug: Paid"></div><div class="pay-dot paid" title="Sep: Paid"></div>
+              <div class="pay-dot paid" title="Oct: Paid"></div><div class="pay-dot paid" title="Nov: Paid"></div>
+              <div class="pay-dot late" title="Dec: Late"></div><div class="pay-dot paid" title="Jan: Paid"></div>
+              <div class="pay-dot paid" title="Feb: Paid"></div><div class="pay-dot paid" title="Mar: Paid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resident 2 -->
+        <div class="resident-card active" data-status="active" data-block="Block A" data-text="juan dela cruz block a lot 4" onclick="openDrawer('r2')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#4a90d9;">JD</div>
+            <div>
+              <div class="res-name">Juan Dela Cruz</div>
+              <div class="res-sub">Block A · Lot 4 &nbsp;·&nbsp; <span class="badge badge-success" style="font-size:10px;">Active</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">juan@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0918-345-6789</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--warning);">Pending</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot paid" title="Apr: Paid"></div><div class="pay-dot late" title="May: Late"></div>
+              <div class="pay-dot overdue" title="Jun: Overdue"></div><div class="pay-dot paid" title="Jul: Paid"></div>
+              <div class="pay-dot late" title="Aug: Late"></div><div class="pay-dot paid" title="Sep: Paid"></div>
+              <div class="pay-dot overdue" title="Oct: Overdue"></div><div class="pay-dot late" title="Nov: Late"></div>
+              <div class="pay-dot paid" title="Dec: Paid"></div><div class="pay-dot late" title="Jan: Late"></div>
+              <div class="pay-dot paid" title="Feb: Paid"></div><div class="pay-dot none" title="Mar: Pending"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resident 3 -->
+        <div class="resident-card inactive" data-status="inactive" data-block="Block C" data-text="rosa lim block c lot 7" onclick="openDrawer('r3')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#e05c5c;">RL</div>
+            <div>
+              <div class="res-name">Rosa Lim</div>
+              <div class="res-sub">Block C · Lot 7 &nbsp;·&nbsp; <span class="badge badge-danger" style="font-size:10px;">Inactive</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">rosa@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0919-456-7890</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--danger);">Overdue ✗</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot overdue" title="Apr: Overdue"></div><div class="pay-dot overdue" title="May: Overdue"></div>
+              <div class="pay-dot late" title="Jun: Late"></div><div class="pay-dot overdue" title="Jul: Overdue"></div>
+              <div class="pay-dot paid" title="Aug: Paid"></div><div class="pay-dot overdue" title="Sep: Overdue"></div>
+              <div class="pay-dot overdue" title="Oct: Overdue"></div><div class="pay-dot late" title="Nov: Late"></div>
+              <div class="pay-dot overdue" title="Dec: Overdue"></div><div class="pay-dot overdue" title="Jan: Overdue"></div>
+              <div class="pay-dot overdue" title="Feb: Overdue"></div><div class="pay-dot overdue" title="Mar: Overdue"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resident 4 -->
+        <div class="resident-card active" data-status="active" data-block="Block D" data-text="mark gonzales block d lot 2" onclick="openDrawer('r4')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#7c5cbf;">MG</div>
+            <div>
+              <div class="res-name">Mark Gonzales</div>
+              <div class="res-sub">Block D · Lot 2 &nbsp;·&nbsp; <span class="badge badge-success" style="font-size:10px;">Active</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">mark@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0920-567-8901</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--success);">Paid ✓</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot paid" title="Apr: Paid"></div><div class="pay-dot paid" title="May: Paid"></div>
+              <div class="pay-dot paid" title="Jun: Paid"></div><div class="pay-dot paid" title="Jul: Paid"></div>
+              <div class="pay-dot paid" title="Aug: Paid"></div><div class="pay-dot paid" title="Sep: Paid"></div>
+              <div class="pay-dot paid" title="Oct: Paid"></div><div class="pay-dot paid" title="Nov: Paid"></div>
+              <div class="pay-dot paid" title="Dec: Paid"></div><div class="pay-dot paid" title="Jan: Paid"></div>
+              <div class="pay-dot paid" title="Feb: Paid"></div><div class="pay-dot paid" title="Mar: Paid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resident 5 -->
+        <div class="resident-card pending" data-status="pending" data-block="Block E" data-text="ana reyes block e lot 15" onclick="openDrawer('r5')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#f5a623;">AR</div>
+            <div>
+              <div class="res-name">Ana Reyes</div>
+              <div class="res-sub">Block E · Lot 15 &nbsp;·&nbsp; <span class="badge badge-warning" style="font-size:10px;">Pending</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">ana@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0921-678-9012</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--danger);">Overdue ✗</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot none" title="Apr: —"></div><div class="pay-dot none" title="May: —"></div>
+              <div class="pay-dot none" title="Jun: —"></div><div class="pay-dot none" title="Jul: —"></div>
+              <div class="pay-dot none" title="Aug: —"></div><div class="pay-dot none" title="Sep: —"></div>
+              <div class="pay-dot paid" title="Oct: Paid"></div><div class="pay-dot paid" title="Nov: Paid"></div>
+              <div class="pay-dot late" title="Dec: Late"></div><div class="pay-dot paid" title="Jan: Paid"></div>
+              <div class="pay-dot overdue" title="Feb: Overdue"></div><div class="pay-dot overdue" title="Mar: Overdue"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resident 6 -->
+        <div class="resident-card active" data-status="active" data-block="Block B" data-text="carlo bautista block b lot 9" onclick="openDrawer('r6')">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+            <div class="res-avatar" style="background:#2e7d5e;">CB</div>
+            <div>
+              <div class="res-name">Carlo Bautista</div>
+              <div class="res-sub">Block B · Lot 9 &nbsp;·&nbsp; <span class="badge badge-success" style="font-size:10px;">Active</span></div>
+            </div>
+          </div>
+          <div class="res-info-row"><span class="key">Email</span><span class="val">carlo@email.com</span></div>
+          <div class="res-info-row"><span class="key">Phone</span><span class="val">0922-789-0123</span></div>
+          <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+          <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--warning);">Pending</span></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+            <div class="pay-history-bar">
+              <div class="pay-dot paid" title="Apr: Paid"></div><div class="pay-dot paid" title="May: Paid"></div>
+              <div class="pay-dot late" title="Jun: Late"></div><div class="pay-dot paid" title="Jul: Paid"></div>
+              <div class="pay-dot paid" title="Aug: Paid"></div><div class="pay-dot paid" title="Sep: Paid"></div>
+              <div class="pay-dot paid" title="Oct: Paid"></div><div class="pay-dot late" title="Nov: Late"></div>
+              <div class="pay-dot paid" title="Dec: Paid"></div><div class="pay-dot paid" title="Jan: Paid"></div>
+              <div class="pay-dot paid" title="Feb: Paid"></div><div class="pay-dot none" title="Mar: Pending"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESIDENT DETAIL DRAWER ===== -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()">
+  <div class="drawer" onclick="event.stopPropagation()" id="drawer-panel">
+    <div class="drawer-header">
+      <div style="display:flex; gap:12px; align-items:center;">
+        <div class="res-avatar" id="d-avatar" style="background:#3aaa74; width:48px; height:48px; font-size:18px;">MS</div>
+        <div>
+          <div style="font-size:17px; font-weight:700; color:var(--text-dark);" id="d-name">Maria Santos</div>
+          <div style="font-size:13px; color:var(--text-light);" id="d-lot">Block B · Lot 12</div>
+        </div>
+      </div>
+      <button onclick="closeDrawer()" style="width:32px;height:32px;border-radius:8px;background:var(--bg);border:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-mid);">✕</button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Personal Info -->
+      <div class="drawer-section">
+        <div class="drawer-section-title">Personal Information</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="dk">Full Name</div><div class="dv" id="d-fullname">Maria Santos</div></div>
+          <div class="detail-item"><div class="dk">Status</div><div class="dv" id="d-status-badge"></div></div>
+          <div class="detail-item"><div class="dk">Email</div><div class="dv" id="d-email">maria@email.com</div></div>
+          <div class="detail-item"><div class="dk">Phone</div><div class="dv" id="d-phone">0917-234-5678</div></div>
+          <div class="detail-item"><div class="dk">Block & Lot</div><div class="dv" id="d-block">Block B · Lot 12</div></div>
+          <div class="detail-item"><div class="dk">Member Since</div><div class="dv" id="d-since">Jan 2024</div></div>
+        </div>
+      </div>
+
+      <div style="height:1px; background:var(--border); margin-bottom:20px;"></div>
+
+      <!-- Account Access Control -->
+      <div class="drawer-section">
+        <div class="drawer-section-title">Account Access Control</div>
+        <div class="access-toggle">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-portal" checked onchange="toggleAccess('portal', this)">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div class="toggle-label">Resident Portal Access</div>
+            <div class="toggle-desc">Allow resident to log in to the portal</div>
+          </div>
+        </div>
+        <div class="access-toggle">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-billing" checked onchange="toggleAccess('billing', this)">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div class="toggle-label">Billing & Payments</div>
+            <div class="toggle-desc">View dues and make GCash payments</div>
+          </div>
+        </div>
+        <div class="access-toggle">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-incidents" checked onchange="toggleAccess('incidents', this)">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div class="toggle-label">Incident Reporting</div>
+            <div class="toggle-desc">File and track complaints</div>
+          </div>
+        </div>
+        <div class="access-toggle">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-appts" checked onchange="toggleAccess('appointments', this)">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div class="toggle-label">Appointment Booking</div>
+            <div class="toggle-desc">Schedule office visits</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn btn-primary" style="flex:1; justify-content:center; padding:9px;" onclick="saveAccess()">Save Access Settings</button>
+          <button class="btn btn-danger" style="padding:9px 14px;" id="deactivate-btn" onclick="toggleDeactivate()">Deactivate Account</button>
+        </div>
+      </div>
+
+      <div style="height:1px; background:var(--border); margin-bottom:20px;"></div>
+
+      <!-- Billing History -->
+      <div class="drawer-section">
+        <div class="drawer-section-title">Billing History</div>
+        <table class="billing-mini-table">
+          <thead><tr><th>Month</th><th>Amount</th><th>Paid On</th><th>Status</th></tr></thead>
+          <tbody id="d-billing-body">
+            <tr><td>Mar 2026</td><td>₱ 2,000</td><td>Mar 3</td><td><span class="badge badge-success">Paid</span></td></tr>
+            <tr><td>Feb 2026</td><td>₱ 2,000</td><td>Feb 6</td><td><span class="badge badge-success">Paid</span></td></tr>
+            <tr><td>Jan 2026</td><td>₱ 2,000</td><td>Jan 4</td><td><span class="badge badge-success">Paid</span></td></tr>
+            <tr><td>Dec 2025</td><td>₱ 2,000</td><td>Dec 12</td><td><span class="badge badge-warning">Late</span></td></tr>
+            <tr><td>Nov 2025</td><td>₱ 2,000</td><td>Nov 5</td><td><span class="badge badge-success">Paid</span></td></tr>
+            <tr><td>Oct 2025</td><td>₱ 2,000</td><td>Oct 4</td><td><span class="badge badge-success">Paid</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="height:1px; background:var(--border); margin-bottom:20px;"></div>
+
+      <!-- Edit Form -->
+      <div class="drawer-section">
+        <div class="drawer-section-title">Edit Resident Info</div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="modal-form-row">
+            <div class="form-group">
+              <label class="form-label">First Name</label>
+              <input type="text" class="form-input" id="edit-fname" value="Maria">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              <input type="text" class="form-input" id="edit-lname" value="Santos">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-input" id="edit-email" value="maria@email.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" class="form-input" id="edit-phone" value="0917-234-5678">
+          </div>
+          <div class="modal-form-row">
+            <div class="form-group">
+              <label class="form-label">Block</label>
+              <select class="form-input" id="edit-block">
+                <option selected>Block B</option>
+                <option>Block A</option><option>Block C</option>
+                <option>Block D</option><option>Block E</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Lot</label>
+              <input type="text" class="form-input" id="edit-lot" value="Lot 12">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="justify-content:center;" onclick="saveResident()">Save Changes</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add Resident Modal -->
+<div class="modal-overlay" id="add-resident-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Add New Resident</h2>
+      <button class="modal-close" onclick="closeModal('add-resident-modal')">✕</button>
+    </div>
+    <div class="modal-form">
+      <div class="modal-form-row">
+        <div class="form-group"><label class="form-label">First Name *</label><input type="text" class="form-input" id="new-fname" placeholder="Juan"></div>
+        <div class="form-group"><label class="form-label">Last Name *</label><input type="text" class="form-input" id="new-lname" placeholder="Dela Cruz"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email *</label><input type="email" class="form-input" id="new-email" placeholder="juan@email.com"></div>
+      <div class="form-group"><label class="form-label">Password *</label><input type="password" class="form-input" id="new-password" placeholder="Minimum 6 characters"></div>
+      <div class="form-group"><label class="form-label">Phone *</label><input type="text" class="form-input" id="new-phone" placeholder="09xx-xxx-xxxx"></div>
+      <div class="modal-form-row">
+        <div class="form-group">
+          <label class="form-label">Block *</label>
+          <select class="form-input" id="new-block">
+            <option value="">Select...</option>
+            <option>Block A</option><option>Block B</option><option>Block C</option>
+            <option>Block D</option><option>Block E</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Lot *</label><input type="text" class="form-input" id="new-lot" placeholder="e.g. Lot 5"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Account Status</label>
+        <select class="form-input" id="new-status">
+          <option value="active">Active</option>
+          <option value="pending">Pending Approval</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('add-resident-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addResident()">Add Resident</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  const COLORS = ['#3aaa74','#4a90d9','#7c5cbf','#e05c5c','#f5a623','#2e7d5e','#d97706','#0891b2'];
+
+  function filterRes(status, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.resident-card').forEach(c => {
+      c.style.display = (status === 'all' || c.dataset.status === status) ? '' : 'none';
+    });
+  }
+
+  document.getElementById('res-search')?.addEventListener('input', function() {
+    const v = this.value.toLowerCase();
+    document.querySelectorAll('.resident-card').forEach(c => {
+      c.style.display = c.dataset.text.includes(v) ? '' : 'none';
+    });
+  });
+
+  function filterByBlock() {
+    const v = document.getElementById('block-filter').value;
+    document.querySelectorAll('.resident-card').forEach(c => {
+      c.style.display = (!v || c.dataset.block === v) ? '' : 'none';
+    });
+  }
+
+  function openDrawer(id) {
+    document.getElementById('drawer-overlay').classList.add('open');
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawer-overlay').classList.remove('open');
+  }
+
+  function toggleAccess(type, el) {
+    showToast(`${type} access ${el.checked ? 'enabled' : 'disabled'}.`, el.checked ? 'success' : 'error');
+  }
+
+  function saveAccess() { showToast('Access settings saved.', 'success'); }
+
+  function toggleDeactivate() {
+    const btn = document.getElementById('deactivate-btn');
+    if (btn.textContent.includes('Deactivate')) {
+      if (!confirm('Deactivate this resident account?')) return;
+      btn.textContent = 'Reactivate Account';
+      btn.className = 'btn btn-success';
+      document.getElementById('toggle-portal').checked = false;
+      showToast('Account deactivated. Portal access revoked.', 'error');
+    } else {
+      btn.textContent = 'Deactivate Account';
+      btn.className = 'btn btn-danger';
+      document.getElementById('toggle-portal').checked = true;
+      showToast('Account reactivated.', 'success');
+    }
+  }
+
+  function saveResident() { showToast('Resident info updated.', 'success'); closeDrawer(); }
+
+  function addResident() {
+    const fn = document.getElementById('new-fname').value.trim();
+    const ln = document.getElementById('new-lname').value.trim();
+    const em = document.getElementById('new-email').value.trim();
+    const pw = document.getElementById('new-password').value.trim();
+    const ph = document.getElementById('new-phone').value.trim();
+    const bl = document.getElementById('new-block').value;
+    const lt = document.getElementById('new-lot').value.trim();
+    const st = document.getElementById('new-status').value;
+    if (!fn || !ln || !em || !pw || !ph || !bl || !lt) { showToast('Please fill in all required fields.', 'error'); return; }
+    if (pw.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
+    const initials = fn[0] + ln[0];
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const statusBadge = st === 'active' ? 'badge-success' : 'badge-warning';
+    const statusLabel = st === 'active' ? 'Active' : 'Pending';
+    const card = document.createElement('div');
+    card.className = `resident-card ${st}`;
+    card.dataset.status = st;
+    card.dataset.block = bl;
+    card.dataset.text = `${fn} ${ln} ${bl} ${lt}`.toLowerCase();
+    card.onclick = () => openDrawer('new');
+    card.innerHTML = `
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+        <div class="res-avatar" style="background:${color};">${initials}</div>
+        <div>
+          <div class="res-name">${fn} ${ln}</div>
+          <div class="res-sub">${bl} · ${lt} &nbsp;·&nbsp; <span class="badge ${statusBadge}" style="font-size:10px;">${statusLabel}</span></div>
+        </div>
+      </div>
+      <div class="res-info-row"><span class="key">Email</span><span class="val">${em}</span></div>
+      <div class="res-info-row"><span class="key">Phone</span><span class="val">${ph}</span></div>
+      <div class="res-info-row"><span class="key">Monthly Due</span><span class="val">₱ 2,000</span></div>
+      <div class="res-info-row"><span class="key">This Month</span><span class="val" style="color:var(--text-light);">—</span></div>
+      <div style="margin-top:10px;">
+        <div style="font-size:11px; color:var(--text-light); margin-bottom:4px;">12-Month Payment History</div>
+        <div class="pay-history-bar">${Array(12).fill('<div class="pay-dot none"></div>').join('')}</div>
+      </div>`;
+    document.getElementById('resident-grid').prepend(card);
+    closeModal('add-resident-modal');
+    showToast(`${fn} ${ln} added as resident.`, 'success');
+    ['new-fname','new-lname','new-email','new-password','new-phone','new-lot'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('new-block').value = '';
+  }
+</script>
+</body>
+</html> 

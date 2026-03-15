@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incidents — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .res-layout { display: flex; min-height: 100vh; }
+    .res-sidebar { width: 220px; min-height: 100vh; background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+    .res-main { margin-left: 220px; flex: 1; }
+    .incident-item { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+    .incident-header { display: flex; justify-content: space-between; align-items: start; }
+    .incident-title { font-weight: 600; color: var(--text-dark); }
+    .incident-date { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .incident-status { display: inline-block; padding: 4px 10px; border-radius: var(--radius-md); font-size: 11px; font-weight: 600; }
+    .status-open { background: #fff3e0; color: #f57c00; }
+    .status-in-progress { background: #e3f2fd; color: #1976d2; }
+    .status-resolved { background: #e8f5e9; color: #2e7d5e; }
+    @media (max-width:768px) { .res-sidebar { width: 56px; } .res-main { margin-left: 56px; } }
+  </style>
+</head>
+<body>
+<div class="res-layout">
+
+  <!-- Resident Sidebar -->
+  <aside class="res-sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Resident Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Account</div>
+      <div class="nav-item" onclick="navigateTo('/resident/dashboard')"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
+      <div class="nav-item" id="nav-billing" onclick="navigateTo('/resident/billing')"><span class="nav-icon">💳</span><span>Billing & Dues</span></div>
+
+      <div class="nav-item active" id="nav-incidents" onclick="navigateTo('/resident/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">Account</div>
+      <div class="nav-item" onclick="navigateTo('/resident/profile')"><span class="nav-icon">👤</span><span>My Profile</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="res-main">
+    <div class="topbar">
+      <div class="topbar-title">Incidents & Complaints</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot" style="position:relative;top:0;right:0;display:inline-block;width:7px;height:7px;background:var(--danger);border-radius:50%;"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);" id="topbar-name">Loading...</div>
+        <div class="topbar-avatar" id="topbar-avatar">?</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-header">
+          <span class="card-title">Your Reports</span>
+          <button class="btn btn-primary" onclick="openModal('incident-modal')">+ File Report</button>
+        </div>
+
+        <div id="incidents-list">
+          <!-- Open Incident -->
+          <div class="incident-item">
+            <div class="incident-header">
+              <div style="flex: 1;">
+                <div class="incident-title">🚨 Security Concern - Unauthorized Vehicle</div>
+                <div class="incident-date">Filed: March 12, 2026</div>
+              </div>
+              <span class="incident-status status-open">Open</span>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-mid);">
+              An unfamiliar vehicle was seen parked in the visitors' area for several hours. Please investigate.
+            </div>
+          </div>
+
+          <!-- In Progress Incident -->
+          <div class="incident-item">
+            <div class="incident-header">
+              <div style="flex: 1;">
+                <div class="incident-title">🔧 Maintenance - Broken Streetlight</div>
+                <div class="incident-date">Filed: March 10, 2026</div>
+              </div>
+              <span class="incident-status status-in-progress">In Progress</span>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-mid);">
+              Streetlight near Block B entrance is not functioning. Maintenance team has been notified.
+            </div>
+          </div>
+
+          <!-- Resolved Incident -->
+          <div class="incident-item">
+            <div class="incident-header">
+              <div style="flex: 1;">
+                <div class="incident-title">✅ Noise Complaint - Resolved</div>
+                <div class="incident-date">Filed: March 5, 2026</div>
+              </div>
+              <span class="incident-status status-resolved">Resolved</span>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-mid);">
+              Excessive noise from construction in adjacent lot. Issue has been addressed with contractor.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="incident-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>File New Incident Report</h3>
+      <button class="modal-close" onclick="closeModal('incident-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Type of Issue</label>
+        <select style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px;">
+          <option>Select type...</option>
+          <option>Security</option>
+          <option>Maintenance</option>
+          <option>Noise Complaint</option>
+          <option>Parking Issue</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Location</label>
+        <input type="text" placeholder="Where did this occur?" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Description</label>
+        <textarea placeholder="Please describe the incident in detail..." style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; resize: vertical; min-height: 100px;"></textarea>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Date & Time</label>
+        <input type="datetime-local" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px;">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('incident-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('incident-modal'); showToast('Incident report submitted!', 'success');">Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/users.js"></script>
+<script src="/js/main.js"></script>
+<script>
+  const user = UsersStore.requireAuth('resident');
+  if (user) {
+    document.getElementById('topbar-name').textContent = user.name;
+    document.getElementById('topbar-avatar').textContent = user.initials;
+    document.getElementById('topbar-avatar').style.background = user.color;
+  }
+
+  function doLogout() {
+    if (confirm('Log out of your account?')) {
+      UsersStore.logout();
+      window.location.href = '/login';
+    }
+  }
+</script>
+</body>
+</html>

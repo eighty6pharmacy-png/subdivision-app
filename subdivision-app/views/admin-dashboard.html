@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Dashboard Overview</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Stats -->
+      <div class="stats-grid fade-up">
+        <div class="stat-card green">
+          <div class="stat-value">₱ 496K</div>
+          <div class="stat-label">Revenue This Month</div>
+          <div class="stat-change up">↑ 8.2% vs last month</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-value">124</div>
+          <div class="stat-label">Total Residents</div>
+          <div class="stat-change up">↑ 1 new this month</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-value">6</div>
+          <div class="stat-label">Visits Today</div>
+          <div class="stat-change up">Lot inquiry appointments</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-value">5</div>
+          <div class="stat-label">Open Incidents</div>
+          <div class="stat-change down">3 need action</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div style="display:grid; grid-template-columns: 2fr 1fr; gap:18px; margin-bottom:20px;" class="fade-up-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Monthly Collection Rate</span>
+            <select class="form-input" style="width:auto; padding:5px 10px; font-size:12px;"><option>Last 6 Months</option></select>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar green" style="height:78%" title="Oct — 78%"></div>
+            <div class="chart-bar green" style="height:83%" title="Nov — 83%"></div>
+            <div class="chart-bar green" style="height:76%" title="Dec — 76%"></div>
+            <div class="chart-bar green" style="height:91%" title="Jan — 91%"></div>
+            <div class="chart-bar green" style="height:88%" title="Feb — 88%"></div>
+            <div class="chart-bar yellow" style="height:94%" title="Mar — 94%"></div>
+          </div>
+          <div class="chart-labels">
+            <span class="chart-label">Oct</span><span class="chart-label">Nov</span>
+            <span class="chart-label">Dec</span><span class="chart-label">Jan</span>
+            <span class="chart-label">Feb</span><span class="chart-label">Mar</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Payment Status</span></div>
+          <div class="donut-wrap" style="margin-top:6px;">
+            <svg width="90" height="90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e4ebeb" stroke-width="3.8"/>
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#3aaa74" stroke-width="3.8" stroke-dasharray="88.9 11.1" stroke-dashoffset="25"/>
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f5a623" stroke-width="3.8" stroke-dasharray="5.8 94.2" stroke-dashoffset="-63.9"/>
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e05c5c" stroke-width="3.8" stroke-dasharray="5.8 94.2" stroke-dashoffset="-69.7"/>
+              <text x="18" y="20.5" text-anchor="middle" font-size="6" fill="#1c2b2b" font-weight="700">94%</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="donut-legend-item"><span class="donut-dot" style="background:#3aaa74"></span>Paid — 294</div>
+              <div class="donut-legend-item"><span class="donut-dot" style="background:#f5a623"></span>Pending — 10</div>
+              <div class="donut-legend-item"><span class="donut-dot" style="background:#e05c5c"></span>Overdue — 8</div>
+            </div>
+          </div>
+          <div class="progress-wrap" style="margin-top:14px;">
+            <div class="progress-label"><span>Collection Progress</span><span>94%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%" id="dash-progress"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:18px;" class="fade-up-3">
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Activity</span>
+            <span style="font-size:12px; color:var(--text-light);">Today</span>
+          </div>
+          <div class="activity-feed">
+            <div class="activity-item">
+              <span class="activity-dot" style="background:var(--success)"></span>
+              <div class="activity-content"><strong>Maria Ivy paid ₱2,000</strong><span>Block B Lot 12 · 9:41 AM</span></div>
+            </div>
+            <div class="activity-item">
+              <span class="activity-dot" style="background:#4a90d9"></span>
+              <div class="activity-content"><strong>Lot inquiry visit booked</strong><span>Juan Dela Cruz · 10:00 AM · Ref VH-2026-5027</span></div>
+            </div>
+            <div class="activity-item">
+              <span class="activity-dot" style="background:var(--warning)"></span>
+              <div class="activity-content"><strong>Incident filed: Broken streetlight</strong><span>Block A, near Gate 2 · 8:25 AM</span></div>
+            </div>
+            <div class="activity-item">
+              <span class="activity-dot" style="background:var(--danger)"></span>
+              <div class="activity-content"><strong>Overdue notice sent to 3 residents</strong><span>Auto-triggered · 7:00 AM</span></div>
+            </div>
+            <div class="activity-item">
+              <span class="activity-dot" style="background:var(--success)"></span>
+              <div class="activity-content"><strong>Lot inquiry visit confirmed</strong><span>Rosa Lim · 11:00 AM · Ref VH-2026-7193</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Lot Inquiry Appointments -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Today's Lot Inquiry Visits</span>
+            <button class="btn btn-primary" style="padding:6px 13px; font-size:12px;" onclick="navigateTo('/admin/appointments')">View All</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg); border-radius:8px;">
+              <div>
+                <div style="font-size:13px; font-weight:600;">Maria Agwas</div>
+                <div style="font-size:12px; color:var(--text-light);">9:00 AM · Ref: VH-2026-3841</div>
+              </div>
+              <span class="badge badge-warning">Pending</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg); border-radius:8px;">
+              <div>
+                <div style="font-size:13px; font-weight:600;">Princess Dimagiba Jr</div>
+                <div style="font-size:12px; color:var(--text-light);">10:00 AM · Ref: VH-2026-5027</div>
+              </div>
+              <span class="badge badge-success">Confirmed</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg); border-radius:8px;">
+              <div>
+                <div style="font-size:13px; font-weight:600;">Rosa Lim</div>
+                <div style="font-size:12px; color:var(--text-light);">11:00 AM · Ref: VH-2026-7193</div>
+              </div>
+              <span class="badge badge-success">Confirmed</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg); border-radius:8px;">
+              <div>
+                <div style="font-size:13px; font-weight:600;">Mark Denber</div>
+                <div style="font-size:12px; color:var(--text-light);">1:00 PM · Ref: VH-2026-2234</div>
+              </div>
+              <span class="badge badge-warning">Pending</span>
+            </div>
+          </div>
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" style="padding:7px 13px; font-size:12.5px;" onclick="navigateTo('/admin/billing')">🧾 Billing</button>
+            <button class="btn btn-outline" style="padding:7px 13px; font-size:12.5px;" onclick="navigateTo('/admin/incidents')">📋 Incidents</button>
+            <button class="btn btn-outline" style="padding:7px 13px; font-size:12.5px;" onclick="navigateTo('/admin/announcements')">📢 Announce</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  setTimeout(() => { const p = document.getElementById('dash-progress'); if (p) p.style.width = '94%'; }, 400);
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="login-page">
+
+  <div class="login-visual">
+    <div class="login-visual-deco"></div>
+    <a href="/" class="login-logo">
+      <div class="login-logo-icon">🏘️</div>
+      <span class="login-logo-text">Althesa</span>
+    </a>
+    <div class="login-visual-body">
+      <h2>Your Community,<br><em>Your Portal</em></h2>
+      <p>Manage dues, schedule appointments, and stay connected with everything happening in Althesa.</p>
+      <div class="login-info-cards">
+        <div class="login-info-card">
+          <div class="icon">💳</div>
+          <div class="text"><strong>Pay Monthly Dues</strong><span>Via GCash — fast and secure</span></div>
+        </div>
+        <div class="login-info-card">
+          <div class="icon">📋</div>
+          <div class="text"><strong>File Complaints</strong><span>Track status in real-time</span></div>
+        </div>
+        <div class="login-info-card">
+          <div class="icon">🗓️</div>
+          <div class="text"><strong>Schedule Appointments</strong><span>Book office visits</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-visual-footer">Secure login · Althesa © 2026</div>
+  </div>
+
+  <div class="login-form-panel">
+    <div class="login-form-container fade-up">
+      <div class="login-form-header">
+        <h1>Welcome Back</h1>
+        <p>Sign in to your account to continue</p>
+      </div>
+
+      <!-- Role toggle -->
+      <div class="login-role-toggle">
+        <button class="role-btn active" id="btn-resident" onclick="setRole('resident', this)">👤 Resident</button>
+        <button class="role-btn" id="btn-admin" onclick="setRole('admin', this)">⚙️ Admin</button>
+      </div>
+
+      <!-- Error message -->
+      <div id="login-error" style="display:none; background:#fee2e2; color:#991b1b; padding:10px 14px; border-radius:8px; font-size:13.5px; font-weight:500; margin-top:8px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="email" id="email-input" class="form-input" placeholder="you@example.com">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password-input" class="form-input" placeholder="Enter your password">
+            <button type="button" class="input-show-pw" id="show-pw">👁</button>
+          </div>
+        </div>
+
+        <div class="login-forgot" onclick="openModal('forgot-modal')">Forgot your password?</div>
+
+        <button class="login-submit" id="login-btn" onclick="doLogin()">
+          <span id="login-btn-text">Sign In →</span>
+        </button>
+
+        <div class="login-divider">or</div>
+
+        <button type="button" class="btn btn-outline" style="width:100%; justify-content:center;" onclick="navigateTo('/inquiry')">
+          📅 Book an Office Visit as Guest
+        </button>
+      </div>
+
+      <div class="login-back"><a href="/">← Back to Homepage</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Forgot Modal -->
+<div class="modal-overlay" id="forgot-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Reset Password</h2>
+      <button class="modal-close" onclick="closeModal('forgot-modal')">✕</button>
+    </div>
+    <p style="font-size:14px; color:var(--text-mid); margin-bottom:20px; line-height:1.6;">Enter your registered email and we'll send a reset link.</p>
+    <div class="modal-form">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="forgot-email" placeholder="you@example.com">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('forgot-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="sendReset()">Send Reset Link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/users.js"></script>
+<script src="/js/main.js"></script>
+<script>
+  let selectedRole = 'resident';
+
+  function setRole(role, btn) {
+    selectedRole = role;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('login-error').style.display = 'none';
+  }
+
+  function doLogin() {
+    const email = document.getElementById('email-input').value.trim();
+    const password = document.getElementById('password-input').value;
+    const errEl = document.getElementById('login-error');
+    const btnText = document.getElementById('login-btn-text');
+    const btn = document.getElementById('login-btn');
+
+    errEl.style.display = 'none';
+
+    if (!email || !password) {
+      errEl.textContent = 'Please enter your email and password.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    btnText.textContent = 'Signing in...';
+    btn.disabled = true;
+    btn.style.opacity = '0.75';
+
+    setTimeout(() => {
+      const result = UsersStore.login(email, password, selectedRole);
+      if (!result.ok) {
+        errEl.textContent = result.error;
+        errEl.style.display = 'block';
+        btnText.textContent = 'Sign In →';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        return;
+      }
+      // Redirect based on role
+      if (result.user.role === 'admin') {
+        window.location.href = '/admin/dashboard';
+      } else {
+        window.location.href = '/resident/dashboard';
+      }
+    }, 600);
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  document.getElementById('show-pw')?.addEventListener('click', () => {
+    const inp = document.getElementById('password-input');
+    const btn = document.getElementById('show-pw');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+  });
+
+  function sendReset() {
+    const email = document.getElementById('forgot-email').value.trim();
+    if (!email) { showToast('Please enter your email.', 'error'); return; }
+    closeModal('forgot-modal');
+    showToast('Reset link sent! Check your inbox.', 'success');
+  }
+</script>
+</body>
+</html>

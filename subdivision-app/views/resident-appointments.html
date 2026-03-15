@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointments — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .day-toggle-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin:12px 0; }
+    .day-toggle { padding:10px 4px; border-radius:8px; border:1.5px solid var(--border-dark); background:white; font-size:12px; font-weight:600; text-align:center; cursor:pointer; transition:all .18s; color:var(--text-mid); }
+    .day-toggle.on  { background:var(--primary); color:white; border-color:var(--primary); }
+    .day-toggle.off { background:#f4f7f7; color:var(--border-dark); border-style:dashed; }
+    .hour-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
+    .hour-toggle { padding:9px 4px; border-radius:8px; border:1.5px solid var(--border-dark); background:white; font-size:12px; font-weight:600; text-align:center; cursor:pointer; transition:all .18s; color:var(--text-mid); }
+    .hour-toggle.on  { background:var(--primary-pale); color:var(--primary); border-color:var(--primary); }
+    .hour-toggle.off { background:#f4f7f7; color:var(--border-dark); border-style:dashed; }
+    .divider { height:1px; background:var(--border); margin:18px 0; }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item active" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Property Inquiry Appointments</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Context banner -->
+      <div style="background:var(--primary-pale); border:1px solid rgba(46,125,94,0.2); border-radius:var(--radius); padding:12px 18px; margin-bottom:20px; font-size:13.5px; color:var(--text-mid); display:flex; align-items:center; gap:10px;" class="fade-up">
+        <span style="font-size:18px;">🏡</span>
+        <div>These appointments are <strong>property inquiry visits</strong> from <strong>potential buyers and interested guests</strong> who booked through the public appointment page at <code style="background:white; padding:2px 6px; border-radius:4px; font-size:12px;">/inquiry</code>. This is <strong>not</strong> for existing residents.
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid fade-up">
+        <div class="stat-card blue"><div class="stat-value">24</div><div class="stat-label">This Month</div><div class="stat-change up">Inquiry visits booked</div></div>
+        <div class="stat-card yellow"><div class="stat-value">6</div><div class="stat-label">Today</div><div class="stat-change up">Scheduled visits</div></div>
+        <div class="stat-card green"><div class="stat-value">17</div><div class="stat-label">Confirmed</div><div class="stat-change up">71% confirm rate</div></div>
+        <div class="stat-card red"><div class="stat-value">4</div><div class="stat-label">Pending</div><div class="stat-change down">Needs confirmation</div></div>
+      </div>
+
+      <div class="appt-layout fade-up-2">
+
+        <!-- Left: Calendar + slots + availability settings -->
+        <div>
+          <div class="calendar-widget">
+            <div class="cal-header">
+              <span class="cal-title" id="cal-month-title">March 2026</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <div class="cal-nav">
+                  <button id="cal-prev">‹</button>
+                  <button id="cal-next">›</button>
+                </div>
+                <button class="btn btn-primary" id="new-appt-btn" style="padding:7px 13px; font-size:12px;">+ Walk-in</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+
+          <!-- Slot viewer -->
+          <div class="card" style="margin-top:14px;">
+            <div class="card-header">
+              <span class="card-title" id="slot-day-title">Select a date</span>
+              <span style="font-size:12px; color:var(--text-light);">Inquiry slots</span>
+            </div>
+            <div class="slot-grid" id="slot-grid">
+              <div style="grid-column:span 4; text-align:center; font-size:13px; color:var(--text-light); padding:20px 0;">Click a date on the calendar</div>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:14px; font-size:12px; color:var(--text-mid); flex-wrap:wrap;">
+              <span>🟢 Open &nbsp;</span>
+              <span style="color:var(--border-dark);">░ Booked</span>
+            </div>
+          </div>
+
+          <!-- Availability Settings -->
+          <div class="card" style="margin-top:14px;">
+            <div class="card-header">
+              <span class="card-title">⚙️ Availability Settings</span>
+              <button class="btn btn-primary" style="padding:7px 13px; font-size:12px;" onclick="saveAvailability()">Save</button>
+            </div>
+            <p style="font-size:13px; color:var(--text-mid); margin-bottom:4px;">Open days for property inquiry visits:</p>
+            <div class="day-toggle-grid" id="day-toggles">
+              <div class="day-toggle off"  data-day="0" onclick="toggleDay(this)">Sun</div>
+              <div class="day-toggle on"   data-day="1" onclick="toggleDay(this)">Mon</div>
+              <div class="day-toggle on"   data-day="2" onclick="toggleDay(this)">Tue</div>
+              <div class="day-toggle on"   data-day="3" onclick="toggleDay(this)">Wed</div>
+              <div class="day-toggle on"   data-day="4" onclick="toggleDay(this)">Thu</div>
+              <div class="day-toggle on"   data-day="5" onclick="toggleDay(this)">Fri</div>
+              <div class="day-toggle on"   data-day="6" onclick="toggleDay(this)">Sat</div>
+            </div>
+            <div class="divider"></div>
+            <p style="font-size:13px; color:var(--text-mid); margin-bottom:4px;">Available time slots for inquiry visits:</p>
+            <div class="hour-grid" id="hour-toggles">
+              <div class="hour-toggle on"  data-hour="9:00 AM"  onclick="toggleHour(this)">9:00 AM</div>
+              <div class="hour-toggle on"  data-hour="10:00 AM" onclick="toggleHour(this)">10:00 AM</div>
+              <div class="hour-toggle on"  data-hour="11:00 AM" onclick="toggleHour(this)">11:00 AM</div>
+              <div class="hour-toggle off" data-hour="12:00 PM" onclick="toggleHour(this)">12:00 PM</div>
+              <div class="hour-toggle on"  data-hour="1:00 PM"  onclick="toggleHour(this)">1:00 PM</div>
+              <div class="hour-toggle on"  data-hour="2:00 PM"  onclick="toggleHour(this)">2:00 PM</div>
+              <div class="hour-toggle on"  data-hour="3:00 PM"  onclick="toggleHour(this)">3:00 PM</div>
+              <div class="hour-toggle on"  data-hour="4:00 PM"  onclick="toggleHour(this)">4:00 PM</div>
+            </div>
+            <div style="margin-top:10px; padding:10px 12px; background:var(--primary-pale); border-radius:8px; font-size:12.5px; color:var(--text-mid); line-height:1.6;">
+              💡 Changes apply immediately on the public booking page (<code>/inquiry</code>). Closed days and disabled slots will not be selectable by visitors.
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Today's inquiry visits -->
+        <div>
+          <div class="appt-sidebar-card">
+            <div class="appt-sidebar-header">
+              <span class="appt-sidebar-title">Today's Inquiry Visits</span>
+              <span class="badge badge-info" id="appt-count">6 visitors</span>
+            </div>
+            <div class="appt-list" id="today-appt-list">
+
+              <div class="appt-item" data-status="pending">
+                <div class="appt-time-block">
+                  <span class="time">9:00</span><span class="ampm">AM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Maria Santos</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: Residential Lot</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-3841</div>
+                  <span class="badge badge-warning" style="margin-top:4px;">Pending</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-confirm-btn" title="Confirm" onclick="confirmAppt(this)">✔</button>
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel"  onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+              <div class="appt-item" data-status="confirmed">
+                <div class="appt-time-block">
+                  <span class="time">10:00</span><span class="ampm">AM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Juan Dela Cruz</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: House & Lot</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-5027</div>
+                  <span class="badge badge-success" style="margin-top:4px;">Confirmed</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel" onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+              <div class="appt-item" data-status="confirmed">
+                <div class="appt-time-block">
+                  <span class="time">11:00</span><span class="ampm">AM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Rosa Lim</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: Pricing & Terms</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-7193</div>
+                  <span class="badge badge-success" style="margin-top:4px;">Confirmed</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel" onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+              <div class="appt-item" data-status="pending">
+                <div class="appt-time-block">
+                  <span class="time">1:00</span><span class="ampm">PM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Mark Gonzales</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: Site Tour</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-2234</div>
+                  <span class="badge badge-warning" style="margin-top:4px;">Pending</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-confirm-btn" title="Confirm" onclick="confirmAppt(this)">✔</button>
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel"  onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+              <div class="appt-item" data-status="confirmed">
+                <div class="appt-time-block">
+                  <span class="time">2:00</span><span class="ampm">PM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Ana Reyes</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: Residential Lot</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-9912</div>
+                  <span class="badge badge-success" style="margin-top:4px;">Confirmed</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel" onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+              <div class="appt-item" data-status="pending">
+                <div class="appt-time-block">
+                  <span class="time">3:00</span><span class="ampm">PM</span>
+                </div>
+                <div class="appt-info">
+                  <div class="appt-name">Carlo Bautista</div>
+                  <div class="appt-type">🏡 Property Inquiry</div>
+                  <div style="font-size:11px; color:var(--text-light);">Interest: House & Lot</div>
+                  <div style="font-size:11px; color:var(--text-light);">Ref: VH-2026-6648</div>
+                  <span class="badge badge-warning" style="margin-top:4px;">Pending</span>
+                </div>
+                <div class="appt-actions">
+                  <button class="appt-action-btn appt-confirm-btn" title="Confirm" onclick="confirmAppt(this)">✔</button>
+                  <button class="appt-action-btn appt-cancel-btn" title="Cancel"  onclick="cancelAppt(this)">✕</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Filter -->
+          <div style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="filter-btn active" onclick="filterAppts('all',this)">All</button>
+            <button class="filter-btn" onclick="filterAppts('pending',this)">⏳ Pending</button>
+            <button class="filter-btn" onclick="filterAppts('confirmed',this)">✅ Confirmed</button>
+            <button class="filter-btn" onclick="filterAppts('cancelled',this)">✕ Cancelled</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Walk-in / Manual Booking Modal -->
+<div class="modal-overlay" id="appt-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Log Walk-in / Manual Booking</h2>
+      <button class="modal-close" onclick="closeModal('appt-modal')">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-mid); margin-bottom:16px; line-height:1.6;">
+      Use this to manually log a property inquiry visit — e.g. a walk-in visitor or a phone booking.
+    </p>
+    <div class="modal-form">
+      <div class="form-group">
+        <label class="form-label">Visitor Full Name *</label>
+        <input type="text" class="form-input" id="appt-name" placeholder="Enter visitor name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Number</label>
+        <input type="text" class="form-input" id="appt-contact" placeholder="09xx-xxx-xxxx">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="appt-email" placeholder="visitor@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Interest / Purpose</label>
+        <select class="form-input" id="appt-interest">
+          <option>General Inquiry</option>
+          <option>Residential Lot</option>
+          <option>House & Lot</option>
+          <option>Pricing & Terms</option>
+          <option>Site Tour</option>
+        </select>
+      </div>
+      <div class="modal-form-row">
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input type="date" class="form-input" id="appt-date" min="2026-03-15">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time Slot *</label>
+          <select class="form-input" id="appt-time">
+            <option value="">Select...</option>
+            <option>9:00 AM</option><option>10:00 AM</option><option>11:00 AM</option>
+            <option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="appt-status">
+          <option>Confirmed</option>
+          <option>Pending</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes (Optional)</label>
+        <textarea class="form-input" id="appt-notes" rows="2" placeholder="Any notes..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('appt-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addAppointment()">Log Visit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  let currentMonth = 2, currentYear = 2026;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  const BOOKED = {
+    '2026-03-15': ['9:00 AM','10:00 AM','11:00 AM','1:00 PM','2:00 PM','3:00 PM'],
+    '2026-03-16': ['9:00 AM','11:00 AM'],
+    '2026-03-17': ['10:00 AM','2:00 PM'],
+    '2026-03-18': ['9:00 AM','3:00 PM','4:00 PM'],
+    '2026-03-19': ['10:00 AM','1:00 PM'],
+  };
+
+  let activeDays  = new Set([1,2,3,4,5,6]); // Mon–Sat open by default
+  let activeHours = new Set(['9:00 AM','10:00 AM','11:00 AM','1:00 PM','2:00 PM','3:00 PM','4:00 PM']);
+
+  function renderCalendar() {
+    const grid  = document.getElementById('cal-grid');
+    const title = document.getElementById('cal-month-title');
+    title.textContent = `${MONTHS[currentMonth]} ${currentYear}`;
+    const firstDay    = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const today       = new Date();
+    let html = DAYS.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+    const prevDays = new Date(currentYear, currentMonth, 0).getDate();
+    for (let i = 0; i < firstDay; i++) {
+      html += `<div class="cal-day other-month">${prevDays - firstDay + i + 1}</div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds  = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow = new Date(currentYear, currentMonth, d).getDay();
+      const isToday  = today.getDate()===d && today.getMonth()===currentMonth && today.getFullYear()===currentYear;
+      const isOff    = !activeDays.has(dow);
+      const hasAppt  = BOOKED[ds];
+      let cls = 'cal-day';
+      if (isToday) cls += ' today';
+      else if (isOff) cls += ' other-month';
+      if (hasAppt) cls += ' has-appt';
+      const oc = !isOff ? `onclick="selectDate('${ds}',${d})"` : '';
+      html += `<div class="${cls}" ${oc}>${d}</div>`;
+    }
+    const filled = firstDay + daysInMonth;
+    const rem = filled % 7 === 0 ? 0 : 7 - (filled % 7);
+    for (let i = 1; i <= rem; i++) html += `<div class="cal-day other-month">${i}</div>`;
+    grid.innerHTML = html;
+  }
+
+  function selectDate(ds, day) {
+    document.querySelectorAll('.cal-day').forEach(d => { if(!d.classList.contains('today')) d.classList.remove('selected'); });
+    const el = document.querySelector(`.cal-day[onclick*="${ds}"]`);
+    if (el) el.classList.add('selected');
+    document.getElementById('slot-day-title').textContent = `${MONTHS[currentMonth]} ${day} — Inquiry Slots`;
+    renderSlots(ds);
+  }
+
+  function renderSlots(ds) {
+    const grid   = document.getElementById('slot-grid');
+    const booked = BOOKED[ds] || [];
+    let html = '';
+    activeHours.forEach(h => {
+      const taken = booked.includes(h);
+      html += `<div class="slot ${taken ? 'taken' : 'available'}">${h}${taken ? '<br><span style="font-size:9px;font-weight:400;">Booked</span>' : ''}</div>`;
+    });
+    if (!html) html = `<div style="grid-column:span 4;text-align:center;color:var(--text-light);font-size:13px;padding:16px 0;">No slots configured.</div>`;
+    grid.innerHTML = html;
+  }
+
+  document.getElementById('cal-prev')?.addEventListener('click', () => { currentMonth--; if(currentMonth<0){currentMonth=11;currentYear--;} renderCalendar(); });
+  document.getElementById('cal-next')?.addEventListener('click', () => { currentMonth++; if(currentMonth>11){currentMonth=0;currentYear++;} renderCalendar(); });
+  document.getElementById('new-appt-btn')?.addEventListener('click', () => openModal('appt-modal'));
+
+  function toggleDay(el) {
+    const d = parseInt(el.dataset.day);
+    if (activeDays.has(d)) { activeDays.delete(d); el.classList.replace('on','off'); }
+    else { activeDays.add(d); el.classList.replace('off','on'); }
+    renderCalendar();
+  }
+
+  function toggleHour(el) {
+    const h = el.dataset.hour;
+    if (activeHours.has(h)) { activeHours.delete(h); el.classList.replace('on','off'); }
+    else { activeHours.add(h); el.classList.replace('off','on'); }
+  }
+
+  function saveAvailability() {
+    showToast('Availability saved! Public booking page updated.', 'success');
+  }
+
+  function confirmAppt(btn) {
+    const item = btn.closest('.appt-item');
+    item.dataset.status = 'confirmed';
+    const badge = item.querySelector('.badge');
+    badge.className = 'badge badge-success'; badge.textContent = 'Confirmed';
+    btn.remove();
+    showToast('Appointment confirmed!', 'success');
+  }
+
+  function cancelAppt(btn) {
+    const item = btn.closest('.appt-item');
+    if (!confirm('Cancel this appointment?')) return;
+    item.dataset.status = 'cancelled';
+    const badge = item.querySelector('.badge');
+    badge.className = 'badge badge-danger'; badge.textContent = 'Cancelled';
+    item.style.opacity = '0.45';
+    item.querySelectorAll('.appt-action-btn').forEach(b => b.remove());
+    showToast('Appointment cancelled.', 'error');
+  }
+
+  function filterAppts(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.appt-item').forEach(item => {
+      item.style.display = (filter === 'all' || item.dataset.status === filter) ? '' : 'none';
+    });
+  }
+
+  function addAppointment() {
+    const name   = document.getElementById('appt-name').value.trim();
+    const time   = document.getElementById('appt-time').value;
+    const date   = document.getElementById('appt-date').value;
+    const interest = document.getElementById('appt-interest').value;
+    if (!name || !time || !date) { showToast('Please fill in all required fields.', 'error'); return; }
+    const status = document.getElementById('appt-status').value;
+    const ref    = 'VH-2026-' + Math.floor(1000 + Math.random() * 9000);
+    const badgeCls = status === 'Confirmed' ? 'badge-success' : 'badge-warning';
+    const [h, rest] = time.split(':');
+    const [min, ampm] = (rest||'').split(' ');
+    const item = document.createElement('div');
+    item.className = 'appt-item';
+    item.dataset.status = status.toLowerCase();
+    item.innerHTML = `
+      <div class="appt-time-block"><span class="time">${h}:${min||'00'}</span><span class="ampm">${ampm||''}</span></div>
+      <div class="appt-info">
+        <div class="appt-name">${name}</div>
+        <div class="appt-type">🏡 Property Inquiry</div>
+        <div style="font-size:11px;color:var(--text-light);">Interest: ${interest}</div>
+        <div style="font-size:11px;color:var(--text-light);">Ref: ${ref}</div>
+        <span class="badge ${badgeCls}" style="margin-top:4px;">${status}</span>
+      </div>
+      <div class="appt-actions">
+        ${status!=='Confirmed'?`<button class="appt-action-btn" title="Confirm" onclick="confirmAppt(this)">✔</button>`:''}
+        <button class="appt-action-btn" title="Cancel" onclick="cancelAppt(this)">✕</button>
+      </div>`;
+    document.getElementById('today-appt-list').prepend(item);
+    closeModal('appt-modal');
+    showToast(`Visit logged for ${name} at ${time}`, 'success');
+    ['appt-name','appt-contact','appt-email','appt-notes'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('appt-date').value='';
+    document.getElementById('appt-time').value='';
+  }
+
+  renderCalendar();
+</script>
+</body>
+</html>

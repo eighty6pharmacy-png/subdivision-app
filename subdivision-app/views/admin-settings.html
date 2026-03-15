@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .settings-container { display: grid; grid-template-columns: 240px 1fr; gap: 24px; }
+    .settings-sidebar { display: flex; flex-direction: column; gap: 8px; }
+    .settings-item { padding: 12px 16px; border-radius: var(--radius-md); font-size: 13.5px; font-weight: 600; color: var(--text-mid); cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+    .settings-item:hover { background: var(--bg); }
+    .settings-item.active { background: var(--primary-pale); color: var(--primary); border-color: var(--primary); }
+    .settings-section { display: none; }
+    .settings-section.active { display: block; }
+    .settings-grid { display: grid; gap: 24px; }
+    .setting-group { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; }
+    .setting-group-title { font-size: 14px; font-weight: 700; color: var(--text-dark); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .setting-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { font-size: 13px; font-weight: 600; color: var(--text-dark); }
+    .setting-desc { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .setting-value { display: flex; align-items: center; gap: 10px; }
+    @media (max-width: 768px) { .settings-container { grid-template-columns: 1fr; } .setting-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item active" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">System Settings</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div class="settings-container fade-up">
+        
+        <!-- Settings Sidebar -->
+        <div class="settings-sidebar">
+          <div class="settings-item active" onclick="switchTab('general', this)">⚙️ General</div>
+          <div class="settings-item" onclick="switchTab('billing', this)">💳 Billing Settings</div>
+          <div class="settings-item" onclick="switchTab('notifications', this)">🔔 Notifications</div>
+          <div class="settings-item" onclick="switchTab('security', this)">🔐 Security</div>
+          <div class="settings-item" onclick="switchTab('backup', this)">💾 Backup & Data</div>
+        </div>
+
+        <!-- Settings Panels -->
+        <div>
+
+          <!-- General Settings -->
+          <div class="settings-section active" id="tab-general">
+            <div class="settings-grid">
+              
+              <div class="setting-group">
+                <div class="setting-group-title">🏘️ Community Information</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Community Name</div>
+                    <div class="setting-desc">The name displayed throughout the system</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="text" value="Althesa" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Community Email</div>
+                    <div class="setting-desc">Official contact email for residents</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="email" value="admin@althesa.com" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Contact Phone</div>
+                    <div class="setting-desc">Management office contact number</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="tel" value="(02) 8123-4567" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-group-title">📍 Office Location</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Street Address</div>
+                    <div class="setting-desc">Management office street address</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="text" value="Management Building, Gate 1" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">City / Municipality</div>
+                    <div class="setting-desc">Location for inquiries</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="text" value="Metro Manila, Philippines" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Billing Settings -->
+          <div class="settings-section" id="tab-billing">
+            <div class="settings-grid">
+              
+              <div class="setting-group">
+                <div class="setting-group-title">💰 Monthly Dues Configuration</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Standard Monthly Due</div>
+                    <div class="setting-desc">Default amount per resident per month</div>
+                  </div>
+                  <div class="setting-value">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span style="font-weight:600; font-size:14px;">₱</span>
+                      <input type="number" value="1500" style="width:80px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    </div>
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Due Date Each Month</div>
+                    <div class="setting-desc">Day of the month when dues are due</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="number" value="5" min="1" max="31" style="width:60px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-group-title">⏰ Payment Reminders</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">First Reminder</div>
+                    <div class="setting-desc">Days before due date to send first reminder</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="number" value="3" min="1" max="30" style="width:60px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Late Payment Threshold</div>
+                    <div class="setting-desc">Days after due date before marking as late</div>
+                  </div>
+                  <div class="setting-value">
+                    <input type="number" value="5" min="1" max="30" style="width:60px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="saveSetting()">Save</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Notification Settings -->
+          <div class="settings-section" id="tab-notifications">
+            <div class="settings-grid">
+              
+              <div class="setting-group">
+                <div class="setting-group-title">🔔 Automated Notifications</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Payment Reminders</div>
+                    <div class="setting-desc">Send reminders to residents before due date</div>
+                  </div>
+                  <div class="setting-value">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px; height:18px;">
+                      <span style="font-size:13px;">Enabled</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Overdue Alerts</div>
+                    <div class="setting-desc">Send alerts for overdue payments</div>
+                  </div>
+                  <div class="setting-value">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px; height:18px;">
+                      <span style="font-size:13px;">Enabled</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Appointment Confirmations</div>
+                    <div class="setting-desc">Confirm office visit appointments via email</div>
+                  </div>
+                  <div class="setting-value">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px; height:18px;">
+                      <span style="font-size:13px;">Enabled</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Incident Updates</div>
+                    <div class="setting-desc">Update residents on incident resolution status</div>
+                  </div>
+                  <div class="setting-value">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px; height:18px;">
+                      <span style="font-size:13px;">Enabled</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Security Settings -->
+          <div class="settings-section" id="tab-security">
+            <div class="settings-grid">
+              
+              <div class="setting-group">
+                <div class="setting-group-title">🔐 Admin Account Security</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Change Password</div>
+                    <div class="setting-desc">Update your admin account password</div>
+                  </div>
+                  <div class="setting-value">
+                    <button class="btn btn-primary" style="padding:8px 14px; font-size:12px;" onclick="openModal('change-pwd-modal')">Change Password</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Two-Factor Authentication</div>
+                    <div class="setting-desc">Add an extra layer of security to your account</div>
+                  </div>
+                  <div class="setting-value">
+                    <button class="btn btn-outline" style="padding:8px 14px; font-size:12px;" onclick="showToast('2FA setup guide sent to your email.', 'success')">Setup 2FA</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-group-title">👥 Access Control</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Resident Portal Access</div>
+                    <div class="setting-desc">Enable/disable resident portal access</div>
+                  </div>
+                  <div class="setting-value">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px; height:18px;">
+                      <span style="font-size:13px;">Enabled</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Backup & Data -->
+          <div class="settings-section" id="tab-backup">
+            <div class="settings-grid">
+              
+              <div class="setting-group">
+                <div class="setting-group-title">💾 Data Management</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Export All Data</div>
+                    <div class="setting-desc">Download a complete backup of all system data</div>
+                  </div>
+                  <div class="setting-value">
+                    <button class="btn btn-outline" style="padding:8px 14px; font-size:12px;" onclick="exportData()">📥 Export Data</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Export Billing Records</div>
+                    <div class="setting-desc">Download billing data for accounting purposes</div>
+                  </div>
+                  <div class="setting-value">
+                    <button class="btn btn-outline" style="padding:8px 14px; font-size:12px;" onclick="exportBilling()">📊 Export Billing</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-label">Export Resident List</div>
+                    <div class="setting-desc">Download a list of all residents with contact info</div>
+                  </div>
+                  <div class="setting-value">
+                    <button class="btn btn-outline" style="padding:8px 14px; font-size:12px;" onclick="exportResidents()">👥 Export Residents</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="change-pwd-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Change Password</h2>
+      <button class="modal-close" onclick="closeModal('change-pwd-modal')">✕</button>
+    </div>
+    <div class="modal-form">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">Current Password *</label>
+        <input type="password" id="current-pwd" placeholder="Enter current password" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">New Password *</label>
+        <input type="password" id="new-pwd" placeholder="Enter new password" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">Confirm New Password *</label>
+        <input type="password" id="confirm-pwd" placeholder="Confirm new password" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('change-pwd-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  function switchTab(tab, el) {
+    document.querySelectorAll('.settings-item').forEach(item => item.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.settings-section').forEach(section => section.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  function saveSetting() {
+    showToast('Settings saved successfully!', 'success');
+  }
+
+  function changePassword() {
+    const current = document.getElementById('current-pwd').value;
+    const newPwd = document.getElementById('new-pwd').value;
+    const confirm = document.getElementById('confirm-pwd').value;
+    
+    if (!current || !newPwd || !confirm) {
+      showToast('Please fill in all fields.', 'error');
+      return;
+    }
+    
+    if (newPwd !== confirm) {
+      showToast('New passwords do not match.', 'error');
+      return;
+    }
+    
+    if (newPwd.length < 6) {
+      showToast('Password must be at least 6 characters.', 'error');
+      return;
+    }
+    
+    showToast('Password updated successfully!', 'success');
+    closeModal('change-pwd-modal');
+    document.getElementById('current-pwd').value = '';
+    document.getElementById('new-pwd').value = '';
+    document.getElementById('confirm-pwd').value = '';
+  }
+
+  function exportData() {
+    showToast('Exporting all system data... (as JSON)', 'success');
+    setTimeout(() => showToast('Download: althesa-backup-' + new Date().toISOString().split('T')[0] + '.json', 'success'), 1000);
+  }
+
+  function exportBilling() {
+    showToast('Exporting billing records... (as CSV)', 'success');
+    setTimeout(() => showToast('Download: althesa-billing-' + new Date().toISOString().split('T')[0] + '.csv', 'success'), 1000);
+  }
+
+  function exportResidents() {
+    showToast('Exporting resident list... (as CSV)', 'success');
+    setTimeout(() => showToast('Download: althesa-residents-' + new Date().toISOString().split('T')[0] + '.csv', 'success'), 1000);
+  }
+</script>
+</body>
+</html>

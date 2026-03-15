@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incidents — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .incident-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; transition: box-shadow 0.2s; }
+    .incident-card:hover { box-shadow: var(--shadow-md); }
+    .incident-header { padding: 16px 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .incident-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .incident-title { font-size: 15px; font-weight: 600; color: var(--text-dark); }
+    .incident-sub { font-size: 12.5px; color: var(--text-light); }
+    .incident-body { padding: 0 20px 16px; font-size: 13.5px; color: var(--text-mid); line-height: 1.65; }
+    .incident-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fafcfc; }
+    .status-track { display: flex; align-items: center; gap: 0; }
+    .track-step { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-light); }
+    .track-step.done { color: var(--success); }
+    .track-step.active { color: var(--primary); }
+    .track-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-dark); }
+    .track-step.done .track-dot { background: var(--success); }
+    .track-step.active .track-dot { background: var(--primary); }
+    .track-line { width: 24px; height: 1.5px; background: var(--border-dark); margin: 0 4px; }
+    .track-line.done { background: var(--success); }
+    .cat-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .cat-security  { background: #fee2e2; color: #991b1b; }
+    .cat-infra     { background: #fef3c7; color: #92400e; }
+    .cat-noise     { background: #dbeafe; color: #1e40af; }
+    .cat-cleanliness { background: #d1fae5; color: #065f46; }
+    .cat-other     { background: #f3f4f6; color: #374151; }
+    .response-box { background: var(--primary-pale); border: 1px solid rgba(46,125,94,0.2); border-radius: 8px; padding: 12px 14px; margin: 0 20px 16px; font-size: 13px; color: var(--text-mid); }
+    .response-box strong { color: var(--primary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item active" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Incident & Complaint Reports</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Stats -->
+      <div class="stats-grid fade-up">
+        <div class="stat-card red">
+          <div class="stat-value">5</div>
+          <div class="stat-label">Open</div>
+          <div class="stat-change down">Needs action</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-value">3</div>
+          <div class="stat-label">Under Review</div>
+          <div class="stat-change up">In progress</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-value">21</div>
+          <div class="stat-label">Resolved</div>
+          <div class="stat-change up">This month</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-value">29</div>
+          <div class="stat-label">Total Filed</div>
+          <div class="stat-change up">March 2026</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="billing-toolbar fade-up-2">
+        <div class="billing-filters">
+          <button class="filter-btn active" onclick="filterIncidents('all', this)">All</button>
+          <button class="filter-btn" onclick="filterIncidents('open', this)">🔴 Open</button>
+          <button class="filter-btn" onclick="filterIncidents('review', this)">🟡 Under Review</button>
+          <button class="filter-btn" onclick="filterIncidents('resolved', this)">🟢 Resolved</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="incident-search" placeholder="Search incidents...">
+          </div>
+          <button class="btn btn-outline" style="padding:8px 14px; font-size:13px;" onclick="openModal('add-incident-modal')">+ Log Incident</button>
+        </div>
+      </div>
+
+      <!-- Incident List -->
+      <div id="incident-list" class="fade-up-3">
+
+        <!-- Incident 1 -->
+        <div class="incident-card" data-status="open" data-text="broken streetlight block a">
+          <div class="incident-header">
+            <div>
+              <div class="incident-title">Broken Streetlight Near Gate 2</div>
+              <div class="incident-meta">
+                <span class="cat-chip cat-infra">🔧 Infrastructure</span>
+                <span class="incident-sub">Filed by: Juan Dela Cruz · Block A Lot 4</span>
+                <span class="incident-sub">· March 12, 2026 8:25 AM</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="badge badge-danger">Open</span>
+              <span style="font-size:11px; color:var(--text-light);">#INC-2026-001</span>
+            </div>
+          </div>
+          <div class="incident-body">
+            The streetlight along Gate 2 access road (Block A side) has been non-functional for 3 days. The area is very dark at night posing a safety risk to pedestrians and vehicles. Requesting immediate repair or temporary lighting solution.
+          </div>
+          <div class="status-track" style="padding: 0 20px 14px;">
+            <div class="track-step done"><span class="track-dot"></span> Filed</div>
+            <div class="track-line done"></div>
+            <div class="track-step active"><span class="track-dot"></span> Under Review</div>
+            <div class="track-line"></div>
+            <div class="track-step"><span class="track-dot"></span> In Progress</div>
+            <div class="track-line"></div>
+            <div class="track-step"><span class="track-dot"></span> Resolved</div>
+          </div>
+          <div class="incident-footer">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select class="form-input" style="width:auto; font-size:12px; padding:6px 10px;" onchange="updateStatus(this)">
+                <option value="open" selected>🔴 Open</option>
+                <option value="review">🟡 Under Review</option>
+                <option value="progress">🔵 In Progress</option>
+                <option value="resolved">🟢 Resolved</option>
+              </select>
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openReply(this)">💬 Respond</button>
+            </div>
+            <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="showToast('Notification sent to resident.', 'success')">📩 Notify Resident</button>
+          </div>
+          <div class="reply-area" style="display:none; padding: 0 20px 16px;">
+            <textarea class="form-input" rows="2" placeholder="Type your response to the resident..."></textarea>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeReply(this)">Cancel</button>
+              <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="sendReply(this)">Send Response</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Incident 2 -->
+        <div class="incident-card" data-status="open" data-text="loud music noise block c">
+          <div class="incident-header">
+            <div>
+              <div class="incident-title">Loud Music at Night — Block C</div>
+              <div class="incident-meta">
+                <span class="cat-chip cat-noise">🔊 Noise Complaint</span>
+                <span class="incident-sub">Filed by: Rosa Lim · Block C Lot 7</span>
+                <span class="incident-sub">· March 11, 2026 11:05 PM</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="badge badge-danger">Open</span>
+              <span style="font-size:11px; color:var(--text-light);">#INC-2026-002</span>
+            </div>
+          </div>
+          <div class="incident-body">
+            A neighbor at Block C Lot 9 has been playing loud music past midnight repeatedly for the past week. Despite verbal requests to keep it down, the issue persists. The noise is disturbing the sleep of multiple families in the area.
+          </div>
+          <div class="status-track" style="padding: 0 20px 14px;">
+            <div class="track-step done"><span class="track-dot"></span> Filed</div>
+            <div class="track-line done"></div>
+            <div class="track-step active"><span class="track-dot"></span> Under Review</div>
+            <div class="track-line"></div>
+            <div class="track-step"><span class="track-dot"></span> In Progress</div>
+            <div class="track-line"></div>
+            <div class="track-step"><span class="track-dot"></span> Resolved</div>
+          </div>
+          <div class="incident-footer">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select class="form-input" style="width:auto; font-size:12px; padding:6px 10px;" onchange="updateStatus(this)">
+                <option value="open" selected>🔴 Open</option>
+                <option value="review">🟡 Under Review</option>
+                <option value="progress">🔵 In Progress</option>
+                <option value="resolved">🟢 Resolved</option>
+              </select>
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openReply(this)">💬 Respond</button>
+            </div>
+            <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="showToast('Notification sent to resident.', 'success')">📩 Notify Resident</button>
+          </div>
+          <div class="reply-area" style="display:none; padding: 0 20px 16px;">
+            <textarea class="form-input" rows="2" placeholder="Type your response to the resident..."></textarea>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeReply(this)">Cancel</button>
+              <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="sendReply(this)">Send Response</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Incident 3 — Under Review -->
+        <div class="incident-card" data-status="review" data-text="garbage collection delay block d">
+          <div class="incident-header">
+            <div>
+              <div class="incident-title">Garbage Collection Delays — Block D</div>
+              <div class="incident-meta">
+                <span class="cat-chip cat-cleanliness">🧹 Cleanliness</span>
+                <span class="incident-sub">Filed by: Ana Reyes · Block D Lot 3</span>
+                <span class="incident-sub">· March 10, 2026 9:00 AM</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="badge badge-warning">Under Review</span>
+              <span style="font-size:11px; color:var(--text-light);">#INC-2026-003</span>
+            </div>
+          </div>
+          <div class="incident-body">
+            Garbage truck has not collected from Block D for the past 2 weeks. Trash bins are overflowing and creating a foul smell in the area. Residents are concerned about sanitation and possible health hazards.
+          </div>
+          <div class="response-box">
+            <strong>Admin Response — Mar 11, 2026</strong>
+            We have contacted the garbage collection vendor and they confirmed a route change was made in error. Collection for Block D is now rescheduled for tomorrow morning. Apologies for the inconvenience.
+          </div>
+          <div class="status-track" style="padding: 0 20px 14px;">
+            <div class="track-step done"><span class="track-dot"></span> Filed</div>
+            <div class="track-line done"></div>
+            <div class="track-step done"><span class="track-dot"></span> Under Review</div>
+            <div class="track-line done"></div>
+            <div class="track-step active"><span class="track-dot"></span> In Progress</div>
+            <div class="track-line"></div>
+            <div class="track-step"><span class="track-dot"></span> Resolved</div>
+          </div>
+          <div class="incident-footer">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select class="form-input" style="width:auto; font-size:12px; padding:6px 10px;" onchange="updateStatus(this)">
+                <option value="open">🔴 Open</option>
+                <option value="review" selected>🟡 Under Review</option>
+                <option value="progress">🔵 In Progress</option>
+                <option value="resolved">🟢 Resolved</option>
+              </select>
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openReply(this)">💬 Respond</button>
+            </div>
+            <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="showToast('Update sent to resident.', 'success')">📩 Notify Resident</button>
+          </div>
+          <div class="reply-area" style="display:none; padding: 0 20px 16px;">
+            <textarea class="form-input" rows="2" placeholder="Type your response..."></textarea>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+              <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeReply(this)">Cancel</button>
+              <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="sendReply(this)">Send Response</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Incident 4 — Resolved -->
+        <div class="incident-card" data-status="resolved" data-text="parking violation block b">
+          <div class="incident-header">
+            <div>
+              <div class="incident-title">Unauthorized Parking — Block B Entrance</div>
+              <div class="incident-meta">
+                <span class="cat-chip cat-security">🔒 Security</span>
+                <span class="incident-sub">Filed by: Mark Gonzales · Block B Lot 9</span>
+                <span class="incident-sub">· March 8, 2026 2:00 PM</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="badge badge-success">Resolved</span>
+              <span style="font-size:11px; color:var(--text-light);">#INC-2026-004</span>
+            </div>
+          </div>
+          <div class="incident-body">
+            An unregistered vehicle has been parked blocking the Block B entrance for 3 days. The vehicle has no subdivision sticker and is preventing residents from easily passing through.
+          </div>
+          <div class="response-box">
+            <strong>Admin Response — Mar 9, 2026 · ✅ Resolved</strong>
+            Security team has identified the vehicle owner and issued a formal warning. The vehicle has been moved. A reminder memo on parking regulations has been distributed to all Block B residents.
+          </div>
+          <div class="status-track" style="padding: 0 20px 14px;">
+            <div class="track-step done"><span class="track-dot"></span> Filed</div>
+            <div class="track-line done"></div>
+            <div class="track-step done"><span class="track-dot"></span> Under Review</div>
+            <div class="track-line done"></div>
+            <div class="track-step done"><span class="track-dot"></span> In Progress</div>
+            <div class="track-line done"></div>
+            <div class="track-step done"><span class="track-dot"></span> Resolved</div>
+          </div>
+          <div class="incident-footer">
+            <div style="display:flex; gap:8px;">
+              <select class="form-input" style="width:auto; font-size:12px; padding:6px 10px;" onchange="updateStatus(this)">
+                <option value="open">🔴 Open</option>
+                <option value="review">🟡 Under Review</option>
+                <option value="progress">🔵 In Progress</option>
+                <option value="resolved" selected>🟢 Resolved</option>
+              </select>
+            </div>
+            <span style="font-size:12px; color:var(--success); font-weight:600;">✅ Closed Mar 9, 2026</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Log Incident Modal -->
+<div class="modal-overlay" id="add-incident-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Log New Incident</h2>
+      <button class="modal-close" onclick="closeModal('add-incident-modal')">✕</button>
+    </div>
+    <div class="modal-form">
+      <div class="form-group">
+        <label class="form-label">Incident Title *</label>
+        <input type="text" class="form-input" id="inc-title" placeholder="Brief description of the issue">
+      </div>
+      <div class="modal-form-row">
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select class="form-input" id="inc-cat">
+            <option value="">Select...</option>
+            <option>🔒 Security</option>
+            <option>🔧 Infrastructure</option>
+            <option>🔊 Noise Complaint</option>
+            <option>🧹 Cleanliness</option>
+            <option>📌 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-input" id="inc-status">
+            <option value="open">🔴 Open</option>
+            <option value="review">🟡 Under Review</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Filed By (Resident)</label>
+        <input type="text" class="form-input" id="inc-filer" placeholder="Name · Block and Lot">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description *</label>
+        <textarea class="form-input" id="inc-desc" rows="3" placeholder="Detailed description of the incident..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('add-incident-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addIncident()">Log Incident</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+  function filterIncidents(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.incident-card').forEach(card => {
+      card.style.display = (filter === 'all' || card.dataset.status === filter) ? '' : 'none';
+    });
+  }
+
+  document.getElementById('incident-search')?.addEventListener('input', function() {
+    const val = this.value.toLowerCase();
+    document.querySelectorAll('.incident-card').forEach(card => {
+      card.style.display = card.dataset.text.includes(val) ? '' : 'none';
+    });
+  });
+
+  function openReply(btn) {
+    const card = btn.closest('.incident-card');
+    card.querySelector('.reply-area').style.display = 'block';
+  }
+  function closeReply(btn) {
+    btn.closest('.incident-card').querySelector('.reply-area').style.display = 'none';
+  }
+  function sendReply(btn) {
+    const card = btn.closest('.incident-card');
+    const txt = card.querySelector('.reply-area textarea').value.trim();
+    if (!txt) { showToast('Please type a response.', 'error'); return; }
+    // Inject response box
+    let rb = card.querySelector('.response-box');
+    if (!rb) {
+      rb = document.createElement('div');
+      rb.className = 'response-box';
+      card.querySelector('.incident-body').after(rb);
+    }
+    const now = new Date();
+    rb.innerHTML = `<strong>Admin Response — ${now.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}</strong>${txt}`;
+    card.querySelector('.reply-area').style.display = 'none';
+    card.querySelector('.reply-area textarea').value = '';
+    showToast('Response sent to resident.', 'success');
+  }
+
+  function updateStatus(sel) {
+    const card = sel.closest('.incident-card');
+    card.dataset.status = sel.value;
+    const badge = card.querySelector('.incident-header .badge');
+    const map = { open: ['badge-danger','Open'], review: ['badge-warning','Under Review'], progress: ['badge-info','In Progress'], resolved: ['badge-success','Resolved'] };
+    const [cls, label] = map[sel.value] || ['badge-neutral', sel.value];
+    badge.className = `badge ${cls}`;
+    badge.textContent = label;
+    showToast(`Status updated to ${label}`, 'success');
+  }
+
+  function addIncident() {
+    const title = document.getElementById('inc-title').value.trim();
+    const desc = document.getElementById('inc-desc').value.trim();
+    const cat = document.getElementById('inc-cat').value;
+    if (!title || !desc || !cat) { showToast('Please fill in all required fields.', 'error'); return; }
+    const filer = document.getElementById('inc-filer').value.trim() || 'Admin';
+    const status = document.getElementById('inc-status').value;
+    const id = '#INC-2026-' + String(Math.floor(Math.random()*900)+100);
+    const badgeMap = { open:'badge-danger', review:'badge-warning' };
+    const labelMap = { open:'Open', review:'Under Review' };
+    const card = document.createElement('div');
+    card.className = 'incident-card';
+    card.dataset.status = status;
+    card.dataset.text = title.toLowerCase();
+    card.innerHTML = `
+      <div class="incident-header">
+        <div>
+          <div class="incident-title">${title}</div>
+          <div class="incident-meta">
+            <span class="cat-chip cat-other">${cat}</span>
+            <span class="incident-sub">Filed by: ${filer}</span>
+            <span class="incident-sub">· Just now</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="badge ${badgeMap[status]}">${labelMap[status]}</span>
+          <span style="font-size:11px; color:var(--text-light);">${id}</span>
+        </div>
+      </div>
+      <div class="incident-body">${desc}</div>
+      <div class="incident-footer">
+        <div style="display:flex; gap:8px;">
+          <select class="form-input" style="width:auto; font-size:12px; padding:6px 10px;" onchange="updateStatus(this)">
+            <option value="open" ${status==='open'?'selected':''}>🔴 Open</option>
+            <option value="review" ${status==='review'?'selected':''}>🟡 Under Review</option>
+            <option value="progress">🔵 In Progress</option>
+            <option value="resolved">🟢 Resolved</option>
+          </select>
+          <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openReply(this)">💬 Respond</button>
+        </div>
+        <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="showToast('Notification sent.', 'success')">📩 Notify</button>
+      </div>
+      <div class="reply-area" style="display:none; padding: 0 20px 16px;">
+        <textarea class="form-input" rows="2" placeholder="Type your response..."></textarea>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+          <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeReply(this)">Cancel</button>
+          <button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="sendReply(this)">Send</button>
+        </div>
+      </div>`;
+    document.getElementById('incident-list').prepend(card);
+    closeModal('add-incident-modal');
+    showToast('Incident logged successfully!', 'success');
+    ['inc-title','inc-filer','inc-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('inc-cat').value = '';
+  }
+</script>
+</body>
+</html>

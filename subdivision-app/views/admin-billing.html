@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing — Althesa Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* ---- Enhanced chart ---- */
+    .chart-area { position: relative; height: 180px; display: flex; align-items: flex-end; gap: 0; padding: 0 8px; }
+    .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; position: relative; }
+    .chart-col-bar { width: 65%; border-radius: 5px 5px 0 0; transition: height 0.6s ease, opacity 0.2s; cursor: pointer; position: relative; min-height: 4px; }
+    .chart-col-bar:hover { opacity: 0.82; }
+    .chart-col-bar .bar-tooltip {
+      position: absolute; top: -36px; left: 50%; transform: translateX(-50%);
+      background: var(--text-dark); color: white; font-size: 11px; font-weight: 600;
+      padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0;
+      pointer-events: none; transition: opacity 0.15s; z-index: 10;
+    }
+    .chart-col-bar:hover .bar-tooltip { opacity: 1; }
+    .chart-col-label { font-size: 10px; color: var(--text-light); font-weight: 500; margin-top: 6px; text-align: center; }
+    .chart-col-val { font-size: 10px; font-weight: 700; color: var(--text-mid); margin-bottom: 4px; }
+    .chart-grid-lines { position: absolute; inset: 0; pointer-events: none; }
+    .chart-grid-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); }
+    .chart-grid-label { position: absolute; left: 0; font-size: 10px; color: var(--text-light); transform: translateY(-50%); }
+    /* prediction tag */
+    .pred-tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .pred-early  { background: #d1fae5; color: #065f46; }
+    .pred-late   { background: #fef3c7; color: #92400e; }
+    .pred-overdue{ background: #fee2e2; color: #991b1b; }
+    /* Trend insight cards */
+    .insight-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 20px; }
+    .insight-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; position: relative; overflow: hidden; }
+    .insight-card::after { content: ''; position: absolute; top: 0; right: 0; width: 60px; height: 60px; border-radius: 50%; opacity: 0.07; }
+    .insight-card.green { border-left: 4px solid var(--success); }
+    .insight-card.green::after { background: var(--success); }
+    .insight-card.yellow { border-left: 4px solid var(--warning); }
+    .insight-card.yellow::after { background: var(--warning); }
+    .insight-card.red { border-left: 4px solid var(--danger); }
+    .insight-card.red::after { background: var(--danger); }
+    .insight-icon { font-size: 22px; margin-bottom: 6px; }
+    .insight-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light); margin-bottom: 6px; }
+    .insight-body { font-size: 13.5px; color: var(--text-mid); line-height: 1.55; }
+    .insight-residents { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .insight-chip { font-size: 11.5px; font-weight: 600; color: var(--text-dark); background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; }
+    /* Month tabs */
+    .month-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 16px; }
+    .month-tab { padding: 6px 13px; border-radius: 20px; font-size: 12.5px; font-weight: 600; border: 1.5px solid var(--border-dark); background: white; color: var(--text-mid); cursor: pointer; transition: all 0.18s; }
+    .month-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    /* seasonal band */
+    .season-band { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+    .season-seg { flex: 1; position: relative; cursor: default; }
+    .season-seg[title]:hover::after { content: attr(title); position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text-dark); color: white; font-size: 10px; padding: 3px 7px; border-radius: 4px; white-space: nowrap; z-index: 10; }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Admin Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item" onclick="navigateTo('/admin/dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/residents')"><span class="nav-icon">👥</span><span>Residents</span></div>
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item active" onclick="navigateTo('/admin/billing')"><span class="nav-icon">🧾</span><span>Billing</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/appointments')"><span class="nav-icon">🗓️</span><span>Appointments</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" onclick="navigateTo('/admin/announcements')"><span class="nav-icon">📢</span><span>Announcements</span></div>
+      <div class="nav-item" onclick="navigateTo('/admin/settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="if(confirm('Logout?')) navigateTo('/')"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title">Billing Management</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);">Admin User</div>
+        <div class="topbar-avatar">AU</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Month Selector -->
+      <div class="card fade-up" style="margin-bottom:18px; padding:18px 22px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div style="font-size:13px; font-weight:700; color:var(--text-dark); margin-bottom:8px;">📅 Viewing Month</div>
+            <div class="month-tabs" id="month-tabs">
+              <div class="month-tab" onclick="switchMonth('Oct 2025',this)">Oct '25</div>
+              <div class="month-tab" onclick="switchMonth('Nov 2025',this)">Nov '25</div>
+              <div class="month-tab" onclick="switchMonth('Dec 2025',this)">Dec '25</div>
+              <div class="month-tab" onclick="switchMonth('Jan 2026',this)">Jan '26</div>
+              <div class="month-tab" onclick="switchMonth('Feb 2026',this)">Feb '26</div>
+              <div class="month-tab active" onclick="switchMonth('Mar 2026',this)">Mar '26</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="showToast('Exporting billing report...','success')" style="padding:8px 14px; font-size:13px;">📥 Export</button>
+            <button class="btn btn-primary" onclick="showToast('Monthly dues generated for all residents!','success')" style="padding:8px 14px; font-size:13px;">⚡ Generate Dues</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="billing-summary-grid fade-up">
+        <div class="billing-summary-card">
+          <div class="billing-summary-icon green">💰</div>
+          <div>
+            <div class="billing-summary-label" id="sc-month-label">Mar 2026 Collected</div>
+            <div class="billing-summary-value" id="sc-collected">₱ 588,000</div>
+          </div>
+        </div>
+        <div class="billing-summary-card">
+          <div class="billing-summary-icon yellow">⏳</div>
+          <div>
+            <div class="billing-summary-label">Pending</div>
+            <div class="billing-summary-value" id="sc-pending">₱ 20,000</div>
+          </div>
+        </div>
+        <div class="billing-summary-card">
+          <div class="billing-summary-icon red">🚨</div>
+          <div>
+            <div class="billing-summary-label">Overdue</div>
+            <div class="billing-summary-value" id="sc-overdue">₱ 36,000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENHANCED CHART + TREND SECTION -->
+      <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:18px; margin-bottom:18px;" class="fade-up-2">
+
+        <!-- Main collection chart -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📊 Monthly Collection Overview</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span style="width:10px;height:10px;background:var(--success);border-radius:2px;display:inline-block;"></span>
+              <span style="font-size:11px;color:var(--text-light);">Collected</span>
+              <span style="width:10px;height:10px;background:#e2ddd6;border-radius:2px;display:inline-block;margin-left:6px;"></span>
+              <span style="font-size:11px;color:var(--text-light);">Target</span>
+            </div>
+          </div>
+
+          <!-- Stacked bar chart -->
+          <div style="position:relative; padding-left:40px;">
+            <div class="chart-grid-lines">
+              <div class="chart-grid-line" style="bottom:0%;"><span class="chart-grid-label">₱0</span></div>
+              <div class="chart-grid-line" style="bottom:25%;"><span class="chart-grid-label">156K</span></div>
+              <div class="chart-grid-line" style="bottom:50%;"><span class="chart-grid-label">312K</span></div>
+              <div class="chart-grid-line" style="bottom:75%;"><span class="chart-grid-label">468K</span></div>
+              <div class="chart-grid-line" style="bottom:100%;"><span class="chart-grid-label">624K</span></div>
+            </div>
+            <div class="chart-area" id="main-chart" style="margin-left:28px;"></div>
+          </div>
+          <div style="display:flex; justify-content:center; gap:4px; margin-top:2px; padding-left:40px;" id="main-chart-labels"></div>
+
+          <!-- Seasonal band -->
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-light); margin-bottom:6px;">Collection Trend Band (12 Months)</div>
+            <div class="season-band">
+              <div class="season-seg" style="background:#e05c5c; opacity:0.6;" title="Oct: 78% — Low Season"></div>
+              <div class="season-seg" style="background:#f5a623; opacity:0.7;" title="Nov: 83% — Below Average"></div>
+              <div class="season-seg" style="background:#f5a623; opacity:0.6;" title="Dec: 76% — Holiday Dip"></div>
+              <div class="season-seg" style="background:#3aaa74; opacity:0.7;" title="Jan: 91% — Good"></div>
+              <div class="season-seg" style="background:#f5a623; opacity:0.75;" title="Feb: 88% — Average"></div>
+              <div class="season-seg" style="background:#3aaa74; opacity:0.9;" title="Mar: 94% — High Season"></div>
+              <div class="season-seg" style="background:#3aaa74; opacity:0.85;" title="Apr: ~92% Predicted"></div>
+              <div class="season-seg" style="background:#3aaa74; opacity:0.8;" title="May: ~90% Predicted" style="border-style:dashed;"></div>
+              <div class="season-seg" style="background:#f5a623; opacity:0.7;" title="Jun: ~85% Predicted"></div>
+              <div class="season-seg" style="background:#e05c5c; opacity:0.65;" title="Jul: ~80% Predicted — Possible Dip"></div>
+              <div class="season-seg" style="background:#f5a623; opacity:0.75;" title="Aug: ~86% Predicted"></div>
+              <div class="season-seg" style="background:#3aaa74; opacity:0.8;" title="Sep: ~89% Predicted"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:4px; font-size:10px; color:var(--text-light);">
+              <span>Oct '25</span><span>Mar '26 ← Now</span><span>Sep '26 (Predicted)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: rate gauge + breakdown -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Collection Rate</span></div>
+            <div style="text-align:center; padding: 4px 0 12px;">
+              <svg width="140" height="80" viewBox="0 0 140 80">
+                <path d="M 15 75 A 55 55 0 0 1 125 75" fill="none" stroke="#e4ebeb" stroke-width="12" stroke-linecap="round"/>
+                <path d="M 15 75 A 55 55 0 0 1 125 75" fill="none" stroke="#3aaa74" stroke-width="12" stroke-linecap="round"
+                  stroke-dasharray="173" stroke-dashoffset="10" id="gauge-fill"/>
+                <text x="70" y="68" text-anchor="middle" font-size="22" font-weight="700" fill="#1c2b2b" id="gauge-pct">94%</text>
+                <text x="70" y="80" text-anchor="middle" font-size="9" fill="#94a8a8">COLLECTION RATE</text>
+              </svg>
+            </div>
+            <div class="progress-bar" style="height:8px;"><div class="progress-fill" id="rate-bar" style="width:0%;"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:6px; color:var(--text-light);">
+              <span id="rate-paid">294 paid</span><span id="rate-total">of 312</span>
+            </div>
+          </div>
+
+          <div class="card" style="flex:1;">
+            <div class="card-header"><span class="card-title">Breakdown</span></div>
+            <div style="display:flex; flex-direction:column; gap:8px;" id="breakdown-bars">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="color:var(--text-mid);">✅ Paid</span><span style="font-weight:700;" id="br-paid">294</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="br-paid-bar" style="width:0%; background:var(--success);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="color:var(--text-mid);">⏳ Pending</span><span style="font-weight:700;" id="br-pending">10</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="br-pending-bar" style="width:0%; background:var(--warning);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="color:var(--text-mid);">🚨 Overdue</span><span style="font-weight:700;" id="br-overdue">8</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="br-overdue-bar" style="width:0%; background:var(--danger);"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PREDICTIVE TRENDS ===== -->
+      <div class="card fade-up-3" style="margin-bottom:18px;">
+        <div class="card-header">
+          <span class="card-title">🔮 Predictive Payment Trends</span>
+          <span style="font-size:12px; color:var(--text-light);">Based on 12-month historical payment patterns</span>
+        </div>
+
+        <div class="insight-grid">
+          <!-- Early payers -->
+          <div class="insight-card green">
+            <div class="insight-icon">⚡</div>
+            <div class="insight-title">Consistent Early Payers</div>
+            <div class="insight-body">These residents consistently pay within the first 5 days of every month. Low risk — high reliability.</div>
+            <div class="insight-residents">
+              <span class="insight-chip">Mark Gonzales</span>
+              <span class="insight-chip">Maria Santos</span>
+              <span class="insight-chip">Carlo Bautista</span>
+              <span class="insight-chip">+41 more</span>
+            </div>
+          </div>
+
+          <!-- Late payers -->
+          <div class="insight-card yellow">
+            <div class="insight-icon">⚠️</div>
+            <div class="insight-title">Frequent Late Payers</div>
+            <div class="insight-body">Tend to pay 5–15 days after due date. Recommend automated reminders 3 days before due.</div>
+            <div class="insight-residents">
+              <span class="insight-chip">Juan Dela Cruz</span>
+              <span class="insight-chip">Carlo Bautista</span>
+              <span class="insight-chip">+12 more</span>
+            </div>
+          </div>
+
+          <!-- At-risk -->
+          <div class="insight-card red">
+            <div class="insight-icon">🚨</div>
+            <div class="insight-title">At-Risk / Likely Overdue</div>
+            <div class="insight-body">Pattern shows 2+ consecutive late or missed payments. High probability of overdue this month.</div>
+            <div class="insight-residents">
+              <span class="insight-chip">Rosa Lim</span>
+              <span class="insight-chip">Ana Reyes</span>
+              <span class="insight-chip">+5 more</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly collection forecast -->
+        <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:4px;">
+          <div style="font-size:13px; font-weight:700; color:var(--text-dark); margin-bottom:12px;">📈 Seasonal Collection Forecast — Next 6 Months</div>
+          <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:10px;" id="forecast-grid">
+          </div>
+          <p style="font-size:12px; color:var(--text-light); margin-top:12px; line-height:1.6;">
+            💡 <strong>Insight:</strong> Historical data shows collection dips in <strong>December</strong> (holiday season) and <strong>July</strong> (mid-year slump). Consider sending early reminder campaigns in these months. Peak collection months are <strong>March, April, and January</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===== OFFICE PAYMENT PROCESSING ===== -->
+      <div class="card fade-up-4" style="margin-bottom:18px;">
+        <div class="card-header">
+          <span class="card-title">🏢 Process Office Payment</span>
+          <span style="font-size:12px; color:var(--text-light);">Manually verify and record payments made at the management office</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label">Resident Name *</label>
+            <input type="text" id="office-resident" placeholder="Search resident..." style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount Paid (₱) *</label>
+            <input type="number" id="office-amount" placeholder="0.00" style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Method</label>
+            <select id="office-method" style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+              <option>Cash</option>
+              <option>Check</option>
+              <option>Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label">Payment Date</label>
+            <input type="date" id="office-date" style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reference Number (Optional)</label>
+            <input type="text" id="office-ref" placeholder="Check #, receipt #, etc." style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font-size:13px;">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" style="padding:10px 20px; font-size:13px;" onclick="processOfficePayment()">✅ Record Payment</button>
+          <button class="btn btn-outline" style="padding:10px 20px; font-size:13px;" onclick="resetOfficeForm()">Clear Form</button>
+        </div>
+      </div>
+
+      <!-- ===== BILLING TABLE ===== -->
+      <div class="card fade-up-4" style="padding:0; overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="filter-btn active" data-filter="all" onclick="filterBilling('all',this)">All</button>
+            <button class="filter-btn" data-filter="paid" onclick="filterBilling('paid',this)">✅ Paid</button>
+            <button class="filter-btn" data-filter="pending" onclick="filterBilling('pending',this)">⏳ Pending</button>
+            <button class="filter-btn" data-filter="overdue" onclick="filterBilling('overdue',this)">🚨 Overdue</button>
+          </div>
+          <div class="search-input-wrap" style="width:200px;">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="billing-search" placeholder="Search resident...">
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Resident</th>
+                <th>Lot / Block</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Pay Pattern</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="billing-tbody">
+              <tr class="billing-row" data-status="paid">
+                <td><div style="font-weight:600;color:var(--text-dark);">Maria Santos</div><div style="font-size:12px;color:var(--text-light);">maria@email.com</div></td>
+                <td>Block B · Lot 12</td><td>Mar 5, 2026</td>
+                <td style="font-weight:600;">₱ 2,000</td>
+                <td><span style="font-size:12px;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:6px;font-weight:600;">GCash</span></td>
+                <td><span class="pred-tag pred-early">⚡ Early Payer</span></td>
+                <td><span class="badge badge-success">Paid</span></td>
+                <td><button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Receipt sent!','success')">📄 Receipt</button></td>
+              </tr>
+              <tr class="billing-row" data-status="pending">
+                <td><div style="font-weight:600;color:var(--text-dark);">Juan Dela Cruz</div><div style="font-size:12px;color:var(--text-light);">juan@email.com</div></td>
+                <td>Block A · Lot 4</td><td>Mar 5, 2026</td>
+                <td style="font-weight:600;">₱ 2,000</td>
+                <td><span style="font-size:12px;background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:6px;font-weight:600;">—</span></td>
+                <td><span class="pred-tag pred-late">⚠️ Often Late</span></td>
+                <td><span class="badge badge-warning">Pending</span></td>
+                <td style="display:flex;gap:5px;"><button class="btn btn-success mark-paid-btn" style="padding:5px 11px;font-size:12px;">✅ Paid</button><button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Reminder sent!','success')">📩 Remind</button></td>
+              </tr>
+              <tr class="billing-row" data-status="overdue">
+                <td><div style="font-weight:600;color:var(--text-dark);">Rosa Lim</div><div style="font-size:12px;color:var(--text-light);">rosa@email.com</div></td>
+                <td>Block C · Lot 7</td><td>Feb 5, 2026</td>
+                <td style="font-weight:600;color:var(--danger);">₱ 4,000</td>
+                <td><span style="font-size:12px;background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:6px;font-weight:600;">—</span></td>
+                <td><span class="pred-tag pred-overdue">🚨 At Risk</span></td>
+                <td><span class="badge badge-danger">Overdue</span></td>
+                <td style="display:flex;gap:5px;"><button class="btn btn-success mark-paid-btn" style="padding:5px 11px;font-size:12px;">✅ Paid</button><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;" onclick="showToast('Notice sent!','error')">⚠️ Notice</button></td>
+              </tr>
+              <tr class="billing-row" data-status="paid">
+                <td><div style="font-weight:600;color:var(--text-dark);">Mark Gonzales</div><div style="font-size:12px;color:var(--text-light);">mark@email.com</div></td>
+                <td>Block D · Lot 2</td><td>Mar 5, 2026</td>
+                <td style="font-weight:600;">₱ 2,000</td>
+                <td><span style="font-size:12px;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:6px;font-weight:600;">GCash</span></td>
+                <td><span class="pred-tag pred-early">⚡ Early Payer</span></td>
+                <td><span class="badge badge-success">Paid</span></td>
+                <td><button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Receipt sent!','success')">📄 Receipt</button></td>
+              </tr>
+              <tr class="billing-row" data-status="overdue">
+                <td><div style="font-weight:600;color:var(--text-dark);">Ana Reyes</div><div style="font-size:12px;color:var(--text-light);">ana@email.com</div></td>
+                <td>Block E · Lot 15</td><td>Feb 5, 2026</td>
+                <td style="font-weight:600;color:var(--danger);">₱ 4,000</td>
+                <td><span style="font-size:12px;background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:6px;font-weight:600;">—</span></td>
+                <td><span class="pred-tag pred-overdue">🚨 At Risk</span></td>
+                <td><span class="badge badge-danger">Overdue</span></td>
+                <td style="display:flex;gap:5px;"><button class="btn btn-success mark-paid-btn" style="padding:5px 11px;font-size:12px;">✅ Paid</button><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;" onclick="showToast('Notice sent!','error')">⚠️ Notice</button></td>
+              </tr>
+              <tr class="billing-row" data-status="pending">
+                <td><div style="font-weight:600;color:var(--text-dark);">Carlo Bautista</div><div style="font-size:12px;color:var(--text-light);">carlo@email.com</div></td>
+                <td>Block B · Lot 9</td><td>Mar 5, 2026</td>
+                <td style="font-weight:600;">₱ 2,000</td>
+                <td><span style="font-size:12px;background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:6px;font-weight:600;">—</span></td>
+                <td><span class="pred-tag pred-late">⚠️ Often Late</span></td>
+                <td><span class="badge badge-warning">Pending</span></td>
+                <td style="display:flex;gap:5px;"><button class="btn btn-success mark-paid-btn" style="padding:5px 11px;font-size:12px;">✅ Paid</button><button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Reminder sent!','success')">📩 Remind</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/main.js"></script>
+<script>
+// ---- Data ----
+const MONTHLY_DATA = {
+  'Oct 2025': { collected: 486720, pending: 62400,  overdue: 74880,  total: 624000, paid: 243, pending_n: 31, overdue_n: 38 },
+  'Nov 2025': { collected: 517920, pending: 49920,  overdue: 56160,  total: 624000, paid: 259, pending_n: 25, overdue_n: 28 },
+  'Dec 2025': { collected: 474240, pending: 74880,  overdue: 74880,  total: 624000, paid: 237, pending_n: 37, overdue_n: 38 },
+  'Jan 2026': { collected: 567648, pending: 37440,  overdue: 18912,  total: 624000, paid: 284, pending_n: 19, overdue_n: 9  },
+  'Feb 2026': { collected: 549120, pending: 49920,  overdue: 24960,  total: 624000, paid: 275, pending_n: 25, overdue_n: 12 },
+  'Mar 2026': { collected: 588000, pending: 20000,  overdue: 36000,  total: 624000, paid: 294, pending_n: 10, overdue_n: 8  },
+};
+
+const CHART_MONTHS = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+const CHART_RATES  = [78, 83, 76, 91, 88, 94];
+const CHART_COLORS = ['#e05c5c','#f5a623','#e05c5c','#3aaa74','#f5a623','#3aaa74'];
+
+const FORECAST = [
+  { m: 'Apr', rate: 92, note: 'High', color: '#3aaa74' },
+  { m: 'May', rate: 90, note: 'Good',  color: '#3aaa74' },
+  { m: 'Jun', rate: 85, note: 'Avg',   color: '#f5a623' },
+  { m: 'Jul', rate: 79, note: 'Low',   color: '#e05c5c' },
+  { m: 'Aug', rate: 86, note: 'Avg',   color: '#f5a623' },
+  { m: 'Sep', rate: 89, note: 'Good',  color: '#3aaa74' },
+];
+
+let currentMonth = 'Mar 2026';
+
+function fmt(n) { return '₱ ' + n.toLocaleString(); }
+
+function switchMonth(m, btn) {
+  currentMonth = m;
+  document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  updateSummary(m);
+  updateTableMonth(m);
+}
+
+function updateSummary(m) {
+  const d = MONTHLY_DATA[m];
+  if (!d) return;
+  const rate = Math.round(d.paid / (d.paid + d.pending_n + d.overdue_n) * 100);
+  document.getElementById('sc-month-label').textContent = m + ' Collected';
+  document.getElementById('sc-collected').textContent = fmt(d.collected);
+  document.getElementById('sc-pending').textContent  = fmt(d.pending);
+  document.getElementById('sc-overdue').textContent  = fmt(d.overdue);
+  document.getElementById('gauge-pct').textContent = rate + '%';
+  // animate gauge
+  const fill = document.getElementById('gauge-fill');
+  const dashTotal = 173;
+  fill.style.strokeDashoffset = dashTotal - (dashTotal * rate / 100);
+  // rate bar
+  setTimeout(() => {
+    document.getElementById('rate-bar').style.width = rate + '%';
+    document.getElementById('br-paid-bar').style.width = (d.paid / 312 * 100) + '%';
+    document.getElementById('br-pending-bar').style.width = (d.pending_n / 312 * 100) + '%';
+    document.getElementById('br-overdue-bar').style.width = (d.overdue_n / 312 * 100) + '%';
+  }, 200);
+  document.getElementById('rate-paid').textContent = d.paid + ' paid';
+  document.getElementById('rate-total').textContent = 'of 312';
+  document.getElementById('br-paid').textContent = d.paid;
+  document.getElementById('br-pending').textContent = d.pending_n;
+  document.getElementById('br-overdue').textContent = d.overdue_n;
+}
+
+function buildChart() {
+  const chart = document.getElementById('main-chart');
+  const labels = document.getElementById('main-chart-labels');
+  if (!chart) return;
+  chart.innerHTML = '';
+  labels.innerHTML = '';
+  const max = 100;
+  CHART_MONTHS.forEach((m, i) => {
+    const rate = CHART_RATES[i];
+    const col = document.createElement('div');
+    col.className = 'chart-col';
+    col.innerHTML = `
+      <div class="chart-col-val">${rate}%</div>
+      <div class="chart-col-bar" style="height:${rate}%; background:${CHART_COLORS[i]};">
+        <div class="bar-tooltip">${m}: ${rate}% (₱${(CHART_RATES[i]/100*624).toFixed(0)}K)</div>
+      </div>`;
+    chart.appendChild(col);
+    const lbl = document.createElement('div');
+    lbl.style.flex = '1'; lbl.style.textAlign = 'center'; lbl.style.fontSize = '10px'; lbl.style.color = 'var(--text-light)';
+    lbl.textContent = m;
+    labels.appendChild(lbl);
+  });
+}
+
+function buildForecast() {
+  const grid = document.getElementById('forecast-grid');
+  if (!grid) return;
+  grid.innerHTML = FORECAST.map(f => `
+    <div style="background:white;border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center;border-top:3px solid ${f.color};">
+      <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:4px;">${f.m} '26</div>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--text-dark);line-height:1;">${f.rate}%</div>
+      <div style="font-size:11px;font-weight:600;color:${f.color};margin-top:4px;">${f.note}</div>
+      <div style="height:4px;background:var(--border);border-radius:4px;margin-top:8px;overflow:hidden;">
+        <div style="height:100%;width:${f.rate}%;background:${f.color};border-radius:4px;transition:width .8s;"></div>
+      </div>
+    </div>`).join('');
+}
+
+function filterBilling(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.billing-row').forEach(r => {
+    r.style.display = (filter === 'all' || r.dataset.status === filter) ? '' : 'none';
+  });
+}
+
+function updateTableMonth(m) {
+  // Just show a toast indicating we're viewing that month
+  showToast(`Viewing billing records for ${m}`, 'success');
+}
+
+document.getElementById('billing-search')?.addEventListener('input', function() {
+  const v = this.value.toLowerCase();
+  document.querySelectorAll('.billing-row').forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(v) ? '' : 'none';
+  });
+});
+
+document.querySelectorAll('.mark-paid-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const row = btn.closest('tr');
+    row.dataset.status = 'paid';
+    row.querySelector('.badge').className = 'badge badge-success';
+    row.querySelector('.badge').textContent = 'Paid';
+    btn.closest('td').innerHTML = `<button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Receipt sent!','success')">📄 Receipt</button>`;
+    showToast('Payment confirmed!', 'success');
+  });
+});
+
+// Init
+buildChart();
+buildForecast();
+updateSummary('Mar 2026');
+
+// Office payment processing
+function processOfficePayment() {
+  const resident = document.getElementById('office-resident').value.trim();
+  const amount = document.getElementById('office-amount').value.trim();
+  const method = document.getElementById('office-method').value;
+  const date = document.getElementById('office-date').value;
+  const ref = document.getElementById('office-ref').value.trim();
+  
+  if (!resident || !amount) {
+    showToast('Please fill in resident name and amount.', 'error');
+    return;
+  }
+  
+  const parsedAmount = parseFloat(amount);
+  if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    showToast('Please enter a valid amount.', 'error');
+    return;
+  }
+  
+  // Find matching resident row and update
+  const rows = document.querySelectorAll('.billing-row');
+  let found = false;
+  rows.forEach(row => {
+    const resName = row.querySelector('div[style*="font-weight:600"]')?.textContent || '';
+    if (resName.toLowerCase().includes(resident.toLowerCase())) {
+      found = true;
+      row.dataset.status = 'paid';
+      row.querySelector('.badge').className = 'badge badge-success';
+      row.querySelector('.badge').textContent = 'Paid';
+      const methodEl = row.querySelectorAll('td')[4];
+      methodEl.innerHTML = `<span style="font-size:12px;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:6px;font-weight:600;">${method}</span>`;
+      row.querySelector('td:last-child').innerHTML = `<button class="btn btn-outline" style="padding:5px 11px;font-size:12px;" onclick="showToast('Receipt sent!','success')">📄 Receipt</button>`;
+    }
+  });
+  
+  if (found) {
+    showToast(`Payment of ₱${parsedAmount.toLocaleString()} recorded for ${resident} via ${method}!`, 'success');
+    resetOfficeForm();
+    // Update summary
+    const collected = document.getElementById('sc-collected');
+    const current = parseInt(collected.textContent.replace(/[₱\s,]/g, ''));
+    collected.textContent = '₱ ' + (current + parsedAmount).toLocaleString();
+  } else {
+    showToast(`Resident "${resident}" not found in billing records.`, 'error');
+  }
+}
+
+function resetOfficeForm() {
+  document.getElementById('office-resident').value = '';
+  document.getElementById('office-amount').value = '';
+  document.getElementById('office-date').value = '';
+  document.getElementById('office-ref').value = '';
+  document.getElementById('office-method').value = 'Cash';
+}
+</script>
+</body>
+</html>

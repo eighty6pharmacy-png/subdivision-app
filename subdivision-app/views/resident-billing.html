@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing & Dues — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .res-layout { display: flex; min-height: 100vh; }
+    .res-sidebar { width: 220px; min-height: 100vh; background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+    .res-main { margin-left: 220px; flex: 1; }
+  </style>
+</head>
+<body>
+<div class="res-layout">
+  <aside class="res-sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏘️</div><h2>Althesa</h2><p>Resident Portal</p></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Account</div>
+      <div class="nav-item" onclick="navigateTo('/resident/dashboard')"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
+      <div class="nav-item active" onclick="navigateTo('/resident/billing')"><span class="nav-icon">💳</span><span>Billing & Dues</span></div>
+      <div class="nav-item" onclick="navigateTo('/resident/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">Account</div>
+      <div class="nav-item" onclick="navigateTo('/resident/profile')"><span class="nav-icon">👤</span><span>My Profile</span></div>
+    </nav>
+    <div class="sidebar-footer"><div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span><span>Logout</span></div></div>
+  </aside>
+  <div class="res-main">
+    <div class="topbar">
+      <div class="topbar-title">Billing & Dues</div>
+      <div class="topbar-actions">
+        <div style="font-size:13px; color:var(--text-mid);" id="topbar-name"></div>
+        <div class="topbar-avatar" id="topbar-avatar">?</div>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Current due card -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:20px;" class="fade-up">
+        <div class="stat-card green"><div class="stat-value" id="b-paid-total">₱ 0</div><div class="stat-label">Total Paid (2026)</div></div>
+        <div class="stat-card yellow"><div class="stat-value" id="b-current">₱ 2,000</div><div class="stat-label">Current Month</div><div class="stat-change" id="b-status">Loading...</div></div>
+        <div class="stat-card red"><div class="stat-value" id="b-balance">₱ 0</div><div class="stat-label">Outstanding Balance</div></div>
+      </div>
+
+      <!-- Pay now card -->
+      <div class="card fade-up-2" style="margin-bottom:20px;" id="pay-card">
+        <div class="card-header"><span class="card-title">💳 Pay via GCash</span><span class="badge badge-warning" id="pay-badge">Due March 5</span></div>
+        <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+          <div style="text-align:center;">
+            <div style="font-family:var(--font-display); font-size:36px; color:var(--primary);" id="pay-amount">₱ 2,000</div>
+            <div style="font-size:12px; color:var(--text-light);">March 2026 Dues</div>
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <div style="font-size:13.5px; color:var(--text-mid); line-height:1.7; margin-bottom:14px;">
+              Pay your monthly association dues securely using GCash. Receipts are automatically sent to your registered email.
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="payNow()">📱 Pay with GCash</button>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History table -->
+      <div class="card fade-up-3" style="padding:0; overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+          <span class="card-title">Payment History</span>
+          <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="showToast('Downloading payment history...','success')">📥 Download</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Month</th><th>Amount</th><th>Paid On</th><th>Method</th><th>Status</th><th>Receipt</th></tr></thead>
+            <tbody id="billing-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/js/users.js"></script>
+<script src="/js/main.js"></script>
+<script>
+  const user = UsersStore.requireAuth('resident');
+  if (user) {
+    document.getElementById('topbar-name').textContent = user.name;
+    document.getElementById('topbar-avatar').textContent = user.initials;
+    document.getElementById('topbar-avatar').style.background = user.color;
+
+    const bal = user.balance || 0;
+    document.getElementById('b-balance').textContent = `₱ ${bal.toLocaleString()}`;
+    document.getElementById('b-current').textContent = `₱ ${(user.monthlyDue||2000).toLocaleString()}`;
+    document.getElementById('b-status').textContent = bal > 0 ? 'Overdue' : 'Up to date';
+    document.getElementById('b-status').className = 'stat-change ' + (bal > 0 ? 'down' : 'up');
+
+    // Calculate paid this year
+    const hist = user.payHistory || [];
+    const paidCount = hist.filter(h => h === 'paid').length;
+    document.getElementById('b-paid-total').textContent = `₱ ${(paidCount * (user.monthlyDue||2000)).toLocaleString()}`;
+
+    // History table
+    const months = ['Apr 2025','May 2025','Jun 2025','Jul 2025','Aug 2025','Sep 2025','Oct 2025','Nov 2025','Dec 2025','Jan 2026','Feb 2026','Mar 2026'];
+    const paidDates = ['Apr 3','May 4','Jun 5','Jul 6','Aug 3','Sep 5','Oct 4','Nov 6','Dec 12','Jan 4','Feb 6','Mar 3'];
+    const tbody = document.getElementById('billing-history-body');
+    [...hist].reverse().forEach((status, i) => {
+      const mi = hist.length - 1 - i;
+      const tr = document.createElement('tr');
+      const badgeMap = { paid:'badge-success', late:'badge-warning', overdue:'badge-danger', none:'badge-neutral' };
+      const labelMap = { paid:'Paid', late:'Late', overdue:'Overdue', none:'Pending' };
+      tr.innerHTML = `
+        <td style="font-weight:600;">${months[mi]}</td>
+        <td>₱ ${(user.monthlyDue||2000).toLocaleString()}</td>
+        <td>${status !== 'none' ? paidDates[mi]+', 2026' : '—'}</td>
+        <td>${status !== 'none' && status !== 'overdue' ? '<span style="font-size:12px;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:6px;font-weight:600;">GCash</span>' : '—'}</td>
+        <td><span class="badge ${badgeMap[status]}">${labelMap[status]}</span></td>
+        <td>${status === 'paid' ? '<button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="showToast(\'Receipt downloaded!\',\'success\')">📄</button>' : '—'}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function payNow() {
+    showToast('Redirecting to GCash payment...', 'success');
+    setTimeout(() => showToast('Payment of ₱2,000 confirmed! ✅', 'success'), 2000);
+  }
+
+  function doLogout() {
+    if (confirm('Log out?')) { UsersStore.logout(); window.location.href = '/login'; }
+  }
+</script>
+</body>
+</html>

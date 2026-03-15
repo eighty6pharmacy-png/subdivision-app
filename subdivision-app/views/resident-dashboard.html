@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Dashboard — Althesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .res-layout { display: flex; min-height: 100vh; }
+    .res-sidebar { width: 220px; min-height: 100vh; background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+    .res-main { margin-left: 220px; flex: 1; }
+    .quick-action-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px; }
+    .quick-action { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 16px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .quick-action:hover { box-shadow: var(--shadow-md); border-color: var(--primary); transform: translateY(-2px); }
+    .qa-icon { font-size: 28px; margin-bottom: 8px; }
+    .qa-label { font-size: 13px; font-weight: 600; color: var(--text-dark); }
+    .qa-sub { font-size: 11.5px; color: var(--text-light); margin-top: 2px; }
+    .bill-status-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .notif-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    @media (max-width:768px) { .res-sidebar { width: 56px; } .res-main { margin-left: 56px; } .quick-action-grid { grid-template-columns: repeat(2,1fr); } }
+  </style>
+</head>
+<body>
+<div class="res-layout">
+
+  <!-- Resident Sidebar -->
+  <aside class="res-sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏘️</div>
+      <h2>Althesa</h2>
+      <p>Resident Portal</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Account</div>
+      <div class="nav-item active" onclick="navigateTo('/resident/dashboard')"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
+      <div class="nav-item" id="nav-billing" onclick="navigateTo('/resident/billing')"><span class="nav-icon">💳</span><span>Billing & Dues</span></div>
+      <div class="nav-item" id="nav-incidents" onclick="navigateTo('/resident/incidents')"><span class="nav-icon">📋</span><span>Incidents</span></div>
+      <div class="nav-section-label">Account</div>
+      <div class="nav-item" onclick="navigateTo('/resident/profile')"><span class="nav-icon">👤</span><span>My Profile</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span><span>Logout</span></div>
+    </div>
+  </aside>
+
+  <div class="res-main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-greeting">Good morning!</div>
+      <div class="topbar-actions">
+        <div style="position:relative; cursor:pointer;">🔔<span class="notif-dot" style="position:relative;top:0;right:0;display:inline-block;width:7px;height:7px;background:var(--danger);border-radius:50%;"></span></div>
+        <div style="font-size:13px; color:var(--text-mid);" id="topbar-name">Loading...</div>
+        <div class="topbar-avatar" id="topbar-avatar">?</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Welcome Banner -->
+      <div class="card fade-up" style="margin-bottom:20px; background:linear-gradient(135deg,var(--primary) 0%,#1e3d35 100%); border:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+          <div>
+            <div style="font-size:20px; font-weight:700; color:white; font-family:var(--font-display);" id="welcome-name">Welcome back!</div>
+            <div style="font-size:14px; color:rgba(255,255,255,0.65); margin-top:4px;" id="welcome-lot">Loading unit details...</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" style="background:var(--accent); color:var(--primary); font-weight:700;" id="pay-now-btn" onclick="navigateTo('/resident/billing')">💳 Pay Now</button>
+            <button class="btn btn-ghost" onclick="navigateTo('/inquiry')">📅 Book Visit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-action-grid fade-up-2">
+        <div class="quick-action" id="qa-billing" onclick="navigateTo('/resident/billing')">
+          <div class="qa-icon">💳</div>
+          <div class="qa-label">Pay Dues</div>
+          <div class="qa-sub" id="qa-balance">Loading...</div>
+        </div>
+        <div class="quick-action" id="qa-incidents" onclick="navigateTo('/resident/incidents')">
+          <div class="qa-icon">📋</div>
+          <div class="qa-label">File Complaint</div>
+          <div class="qa-sub">Report an issue</div>
+        </div>
+        <div class="quick-action" onclick="navigateTo('/resident/profile')">
+          <div class="qa-icon">👤</div>
+          <div class="qa-label">My Profile</div>
+          <div class="qa-sub">View & edit info</div>
+        </div>
+      </div>
+
+      <!-- Billing Status + Notifications -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;" class="fade-up-3">
+
+        <!-- Current bill status -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Current Bill Status</span>
+            <span style="font-size:12px; color:var(--text-light);">March 2026</span>
+          </div>
+          <div style="text-align:center; padding:16px 0;">
+            <div style="font-family:var(--font-display); font-size:40px; color:var(--text-dark);" id="bill-amount">₱ 2,000</div>
+            <div style="margin:10px 0;" id="bill-status-badge"></div>
+            <div style="font-size:13px; color:var(--text-light);">Due: March 5, 2026</div>
+          </div>
+          <div style="border-top:1px solid var(--border); padding-top:14px; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <span style="color:var(--text-mid);">Association Fee</span><span style="font-weight:600;">₱ 1,500</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <span style="color:var(--text-mid);">Maintenance</span><span style="font-weight:600;">₱ 500</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding-top:6px; border-top:1px dashed var(--border);">
+              <span style="font-weight:700;">Total</span><span style="font-weight:700; color:var(--primary);" id="bill-total">₱ 2,000</span>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:14px;" onclick="navigateTo('/resident/billing')">Go to Billing →</button>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔔 Notifications</span>
+            <span class="badge badge-danger" style="font-size:10px;">3 new</span>
+          </div>
+          <div>
+            <div class="notif-item">
+              <span class="notif-dot" style="background:var(--warning);"></span>
+              <div>
+                <div style="font-size:13.5px; font-weight:600; color:var(--text-dark);">Bill Due in 5 Days</div>
+                <div style="font-size:12px; color:var(--text-light); margin-top:2px;">March 2026 dues of ₱2,000 due on March 5.</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <span class="notif-dot" style="background:#4a90d9;"></span>
+              <div>
+                <div style="font-size:13.5px; font-weight:600; color:var(--text-dark);">Community General Assembly</div>
+                <div style="font-size:12px; color:var(--text-light); margin-top:2px;">Scheduled March 28 at 3:00 PM at the Function Hall.</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <span class="notif-dot" style="background:var(--success);"></span>
+              <div>
+                <div style="font-size:13.5px; font-weight:600; color:var(--text-dark);">Payment Confirmed</div>
+                <div style="font-size:12px; color:var(--text-light); margin-top:2px;">Feb 2026 dues payment of ₱2,000 confirmed.</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <span class="notif-dot" style="background:var(--danger);"></span>
+              <div>
+                <div style="font-size:13.5px; font-weight:600; color:var(--text-dark);">Water Interruption Notice</div>
+                <div style="font-size:12px; color:var(--text-light); margin-top:2px;">March 15, 8AM–2PM. Store water in advance.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment history bar -->
+      <div class="card fade-up-4" style="margin-top:18px;">
+        <div class="card-header">
+          <span class="card-title">12-Month Payment History</span>
+          <div style="display:flex; gap:10px; font-size:12px; color:var(--text-mid);">
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--success);border-radius:2px;"></span> Paid</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--warning);border-radius:2px;"></span> Late</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:2px;"></span> Overdue</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--border);border-radius:2px;"></span> Pending</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:flex-end;" id="pay-history-bars"></div>
+        <div style="display:flex; gap:8px; margin-top:6px;" id="pay-history-labels"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/js/users.js"></script>
+<script src="/js/main.js"></script>
+<script>
+  const MONTHS_SHORT = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+  const COLOR_MAP = { paid: 'var(--success)', late: 'var(--warning)', overdue: 'var(--danger)', none: 'var(--border)' };
+
+  // Auth guard
+  const user = UsersStore.requireAuth('resident');
+  if (user) {
+    // Populate UI
+    document.getElementById('topbar-name').textContent = user.name;
+    document.getElementById('topbar-avatar').textContent = user.initials;
+    document.getElementById('topbar-avatar').style.background = user.color;
+    document.getElementById('welcome-name').textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
+    document.getElementById('welcome-lot').textContent = `${user.block} · ${user.lot} · Member since ${user.joinDate}`;
+
+    // Greeting
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('page-greeting').textContent = `${greet}, ${user.name.split(' ')[0]}!`;
+
+    // Bill status
+    const balance = user.balance || 0;
+    document.getElementById('bill-amount').textContent = `₱ ${(user.monthlyDue || 2000).toLocaleString()}`;
+    document.getElementById('bill-total').textContent = `₱ ${(user.monthlyDue || 2000).toLocaleString()}`;
+    const billBadge = document.getElementById('bill-status-badge');
+    if (balance === 0) {
+      billBadge.innerHTML = '<span class="badge badge-success" style="font-size:13px; padding:6px 16px;">✅ Paid</span>';
+    } else if (balance > 0) {
+      billBadge.innerHTML = `<span class="badge badge-danger" style="font-size:13px; padding:6px 16px;">🚨 Overdue: ₱${balance.toLocaleString()}</span>`;
+    } else {
+      billBadge.innerHTML = '<span class="badge badge-warning" style="font-size:13px; padding:6px 16px;">⏳ Pending</span>';
+    }
+
+    // QA balance hint
+    document.getElementById('qa-balance').textContent = balance > 0 ? `₱${balance.toLocaleString()} overdue` : 'Up to date';
+
+    // Access-based nav hiding
+    if (user.access && !user.access.billing) {
+      document.getElementById('nav-billing').style.display = 'none';
+      document.getElementById('qa-billing').style.display = 'none';
+    }
+    if (user.access && !user.access.incidents) {
+      document.getElementById('nav-incidents').style.display = 'none';
+      document.getElementById('qa-incidents').style.display = 'none';
+    }
+
+    // Payment history bars
+    const hist = user.payHistory || Array(12).fill('none');
+    const barsEl = document.getElementById('pay-history-bars');
+    const labelsEl = document.getElementById('pay-history-labels');
+    hist.forEach((status, i) => {
+      const heights = { paid: '80px', late: '50px', overdue: '35px', none: '20px' };
+      const bar = document.createElement('div');
+      bar.style.cssText = `flex:1; height:${heights[status]||'20px'}; background:${COLOR_MAP[status]}; border-radius:4px 4px 0 0; min-width:0; transition:height .6s; cursor:default;`;
+      bar.title = `${MONTHS_SHORT[i]}: ${status.charAt(0).toUpperCase()+status.slice(1)}`;
+      barsEl.appendChild(bar);
+      const lbl = document.createElement('div');
+      lbl.style.cssText = 'flex:1; text-align:center; font-size:10px; color:var(--text-light); font-weight:500;';
+      lbl.textContent = MONTHS_SHORT[i];
+      labelsEl.appendChild(lbl);
+    });
+  }
+
+  function doLogout() {
+    if (confirm('Log out of your account?')) {
+      UsersStore.logout();
+      window.location.href = '/login';
+    }
+  }
+</script>
+</body>
+</html>
